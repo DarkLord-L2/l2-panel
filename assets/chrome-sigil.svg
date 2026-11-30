@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 160">
+  <!-- Стиль «Хром»: симметричный орнамент-сигил на фон шапки кабинета (js/theme-chrome.css → .cab-head::before) -->
+  <defs>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#a8b0bc"/>
+      <stop offset=".55" stop-color="#5c6470"/>
+      <stop offset="1" stop-color="#e2e6ec"/>
+    </linearGradient>
+    <g id="w" fill="url(#m)">
+      <path d="M206 78 C238 58 290 38 384 26 C304 50 262 68 224 90 C254 94 304 108 356 142 C294 124 242 110 206 100Z"/>
+      <path d="M214 62 C226 42 234 26 238 4 C240 30 232 50 218 68Z"/>
+      <path d="M230 70 C262 40 300 22 344 12 C306 30 274 48 240 76Z" opacity=".7"/>
+      <path d="M210 112 C232 120 252 136 258 158 C242 142 226 130 208 122Z"/>
+      <path d="M226 104 C262 112 298 128 322 156 C292 136 260 122 228 112Z" opacity=".6"/>
+      <path d="M222 84 C262 80 304 88 348 74" fill="none" stroke="url(#m)" stroke-width="1.4"/>
+      <path d="M232 96 C276 100 318 118 368 112" fill="none" stroke="url(#m)" stroke-width="1"/>
+    </g>
+  </defs>
+  <use xlink:href="#w" href="#w"/>
+  <use xlink:href="#w" href="#w" transform="translate(400 0) scale(-1 1)"/>
+  <path d="M200 2 C205 40 207 74 200 158 C193 74 195 40 200 2Z" fill="url(#m)"/>
+  <path d="M200 58 L212 80 L200 102 L188 80Z" fill="none" stroke="url(#m)" stroke-width="1.6"/>
+</svg>

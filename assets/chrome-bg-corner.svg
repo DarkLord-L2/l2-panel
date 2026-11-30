@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 560">
+  <!-- Стиль «Хром»: орнамент фона для угла экрана (левый верхний). js/theme-chrome.css кладёт его в левый верхний угол
+       (body::before) и, повёрнутым на 180°, — в правый нижний (body::after). Яркость линий гаснет к центру экрана:
+       градиент обводки от угла (белый) к прозрачному — центр и таблицы остаются спокойными.
+       Итоговая прозрачность слоя (~10%) задаётся в CSS, здесь линии нарисованы «на полную». -->
+  <defs>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="720" y2="520">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".45" stop-color="#c9d0da" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#5c6470" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <g id="lines" fill="none" stroke="url(#fade)" stroke-linecap="round">
+      <!-- главная «плеть»: из угла по дуге, с завитком на конце -->
+      <path stroke-width="2.2" d="M0 60 C200 70 330 140 420 260 C470 330 540 362 640 350 C590 372 528 380 470 402"/>
+      <path stroke-width="1.6" d="M0 230 C160 222 300 150 380 40 C400 14 420 4 452 0"/>
+      <path stroke-width="1.3" d="M0 120 C120 110 220 60 300 0"/>
+      <path stroke-width="1.4" d="M0 340 C120 330 230 300 330 220 C420 150 470 80 520 0"/>
+      <path stroke-width="1.2" d="M330 220 C360 262 402 272 432 250 C412 242 400 226 410 210"/>
+      <path stroke-width="1" d="M0 420 C140 410 262 380 362 318"/>
+      <path stroke-width=".8" d="M0 486 C80 480 150 462 212 430"/>
+      <path stroke-width="1" d="M520 0 C540 40 566 66 610 82 C574 84 548 74 530 56"/>
+      <!-- готическая четверть-дуга у самого угла, пунктиром -->
+      <path stroke-width="1" stroke-dasharray="2 7" d="M0 170 A170 170 0 0 0 170 0"/>
+      <path stroke-width=".8" d="M0 250 A250 250 0 0 0 250 0" stroke-opacity=".6"/>
+    </g>
+    <g id="thorns" fill="url(#fade)">
+      <path d="M300 0 L290 34 L312 8Z"/>
+      <path d="M380 40 L346 64 L392 30Z"/>
+      <path d="M420 260 L396 304 L432 272Z"/>
+      <path d="M640 350 L694 343 L646 361Z"/>
+      <path d="M330 220 L296 236 L338 230Z"/>
+      <path d="M170 0 L163 22 L178 4Z"/>
+      <path d="M0 170 L22 163 L4 178Z"/>
+      <path d="M125 125 L131 113 L137 125 L131 137Z"/>
+    </g>
+  </defs>
+  <!-- мягкое серебристое свечение под линиями -->
+  <g filter="url(#glow)" opacity=".55">
+    <use href="#lines" xlink:href="#lines"/>
+  </g>
+  <use href="#lines" xlink:href="#lines"/>
+  <use href="#thorns" xlink:href="#thorns"/>
+</svg>

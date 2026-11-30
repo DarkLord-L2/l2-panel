@@ -41,6 +41,29 @@ window.L2_CLASSES = [
   { name: "Trickster", icon: "assets/classes/trickster.webp" },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
+// Классы по ролям — в том порядке, как их привыкли видеть в клане: танки, хилы, баф, маги, саммонеры, ближний бой,
+// кинжалы, лучники (та же разбивка, что «GROUPS» в needs.html). Для списков классов, где нужен «человеческий» порядок
+// вместо алфавита (сейчас: «Конструктор буста» → таблица по классам).
+window.L2_CLASS_GROUPS = [
+  { key: "tank",   emoji: "🛡", label: "Танки",          list: ["Phoenix Knight", "Hell Knight", "Eva's Templar", "Shillien Templar"] },
+  { key: "heal",   emoji: "💚", label: "Хилы",           list: ["Cardinal", "Eva's Saint", "Shillien Saint"] },
+  { key: "buff",   emoji: "🎶", label: "Баф",            list: ["Hierophant", "Sword Muse", "Spectral Dancer", "Dominator", "Doomcryer", "Judicator"] },
+  { key: "mage",   emoji: "🔮", label: "Маги",           list: ["Archmage", "Soultaker", "Mystic Muse", "Storm Screamer", "Soul Hound", "Female Soul Hound"] },
+  { key: "summon", emoji: "🐾", label: "Саммонеры",      list: ["Arcana Lord", "Elemental Master", "Spectral Master"] },
+  { key: "melee",  emoji: "⚔️", label: "Ближний бой",    list: ["Dreadnought", "Duelist", "Titan", "Grand Khavatari", "Maestro", "Doombringer", "Fortune Seeker"] },
+  { key: "dagger", emoji: "🗡", label: "Кинжалы",        list: ["Adventurer", "Wind Rider", "Ghost Hunter"] },
+  { key: "archer", emoji: "🏹", label: "Лучники",        list: ["Sagittarius", "Moonlight Sentinel", "Ghost Sentinel", "Trickster"] },
+];
+// группа класса (или null — неизвестный/свой класс) и сортировка списка классов по ролям, внутри роли — как в списке выше
+window.L2_CLASS_GROUP_OF = (className) => window.L2_CLASS_GROUPS.find(g => g.list.includes(className)) || null;
+window.L2_SORT_CLASSES = (names) => {
+  const rank = (n) => {
+    const gi = window.L2_CLASS_GROUPS.findIndex(g => g.list.includes(n));
+    return gi < 0 ? 1e6 : gi * 100 + window.L2_CLASS_GROUPS[gi].list.indexOf(n);
+  };
+  return [...names].sort((a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b)));
+};
+
 window.L2_CLASS_ICON = (className) => {
   const found = window.L2_CLASSES.find(c => c.name === className);
   return found ? found.icon : null;

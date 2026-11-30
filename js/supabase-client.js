@@ -7,19 +7,35 @@
 const SUPABASE_URL = "https://owacpvydbqxdhrxxitlj.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_eQhDBY7sz0esE6HwwfNUYA_tRh9_OvL";
 
-// ---------- стиль интерфейса (js/theme-minimal.css): data-ui на <html> ----------
+// ---------- стиль интерфейса: data-ui на <html> («Обычный» — без атрибута, «Хром» — js/theme-chrome.css) ----------
 // Стиль выбирает глав-админ на весь клан («Админ-панель → Оформление», clans.ui_style). Оболочка index.html читает его
 // из базы и кладёт в localStorage (UI_CLAN_KEY) — оттуда его сразу при загрузке берут все разделы-iframe, без мигания.
-// Поверх — личный предпросмотр только для своего браузера: ?ui=minimal / ?ui=default у любой страницы; ?ui=clan — снять
+// Поверх — личный предпросмотр только для своего браузера: ?ui=chrome / ?ui=default у любой страницы; ?ui=clan — снять
 // предпросмотр и вернуться к стилю клана (выбор в «Оформлении» тоже снимает предпросмотр)
 const UI_PREVIEW_KEY = "l2UiPreview";
 const UI_CLAN_KEY = "l2UiStyle";
-const UI_STYLES = ["default", "minimal"];
+const UI_STYLES = ["default", "chrome"];
+// «Строгий» (minimal) удалён 2026-11-30 — его заменил «Хром»: старое значение из базы/браузера читаем как "chrome"
+const UI_STYLE_ALIASES = { minimal: "chrome" };
+function normUiStyle(s){ return UI_STYLE_ALIASES[s] || s; }
+// шрифты стиля «Хром» (js/theme-chrome.css) — грузим только когда он выбран: Cinzel + Forum (кириллица) для заголовков,
+// JetBrains Mono — урезанный до цифр/знаков (text=…), поэтому в таблицах моно только цифры, буквы остаются Inter
+function loadChromeFonts(){
+  if(document.getElementById("l2ChromeFonts")) return;
+  const add = (id, href) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.id = id; l.href = href;
+    document.head.appendChild(l);
+  };
+  add("l2ChromeFonts", "https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Forum&display=swap");
+  add("l2ChromeDigits", "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap&text=" +
+    encodeURIComponent("0123456789.,:;%+-−–×/()$€₴ "));
+}
 function currentUiStyle(){
   try{
-    const p = localStorage.getItem(UI_PREVIEW_KEY);
+    const p = normUiStyle(localStorage.getItem(UI_PREVIEW_KEY));
     if(UI_STYLES.includes(p)) return p;
-    const c = localStorage.getItem(UI_CLAN_KEY);
+    const c = normUiStyle(localStorage.getItem(UI_CLAN_KEY));
     if(UI_STYLES.includes(c)) return c;
   }catch(e){}
   return "default";
@@ -28,6 +44,7 @@ function paintUiStyle(){
   const ui = currentUiStyle();
   if(ui === "default") delete document.documentElement.dataset.ui;
   else document.documentElement.dataset.ui = ui;
+  if(ui === "chrome") loadChromeFonts();
 }
 (function initUiStyle(){
   try{
@@ -43,7 +60,8 @@ window.addEventListener("storage", (e) => {
 });
 // стиль клана из базы (вызывает оболочка index.html и «Оформление»): запомнить и применить здесь же
 function setClanUiStyle(style, opts){
-  const s = UI_STYLES.includes(style) ? style : "default";
+  const n = normUiStyle(style);
+  const s = UI_STYLES.includes(n) ? n : "default";
   try{
     localStorage.setItem(UI_CLAN_KEY, s);
     if(opts && opts.clearPreview) localStorage.removeItem(UI_PREVIEW_KEY);

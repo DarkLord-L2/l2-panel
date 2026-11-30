@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" />
 <link rel="stylesheet" href="js/theme.css?v=54" />
-<link rel="stylesheet" href="js/theme-minimal.css?v=7" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
 <!-- приложение на телефоне/компьютере: иконка, название, тёмная шапка -->
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="32x32" href="assets/app/favicon-32.png" />
@@ -150,9 +150,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-<script src="js/supabase-client.js?v=34"></script>
-<script src="js/classes.js?v=3"></script>
-<script src="js/i18n.js?v=151"></script>
+<script src="js/supabase-client.js?v=36"></script>
+<script src="js/classes.js?v=4"></script>
+<script src="js/i18n.js?v=156"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/nick-tools.js?v=7"></script>
 <script src="js/tax-flag.js?v=1"></script>
@@ -1158,7 +1158,7 @@
   db.from("clans").select("brand_style").eq("id", profile.clan_id).maybeSingle()
     .then(({ data, error }) => { if(!error && data) window.applyBrandStyle(data.brand_style); })
     .catch(() => {});
-  // стиль интерфейса клана («Обычный»/«Строгий», clans.ui_style) — отдельным запросом: пока не выполнен
+  // стиль интерфейса клана («Обычный»/«Хром», clans.ui_style) — отдельным запросом: пока не выполнен
   // schema_ui_style.sql, колонки нет, и общий запрос сломал бы и стиль шапки выше. Нет колонки — остаётся как было
   db.from("clans").select("ui_style").eq("id", profile.clan_id).maybeSingle()
     .then(({ data, error }) => { if(!error && data) L2Cabinet.setClanUiStyle(data.ui_style); })

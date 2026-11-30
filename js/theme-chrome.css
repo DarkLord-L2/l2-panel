@@ -1,0 +1,318 @@
+/* Стиль интерфейса «Хром» (Refined Y3K Cyber-Gothic & Liquid Chrome) — второй вариант оформления поверх js/theme.css (заменил удалённый «Строгий»).
+   Включается атрибутом data-ui="chrome" на <html> (js/supabase-client.js → paintUiStyle), выбирается в «Оформлении»
+   (clans.ui_style, SQL: supabase/schema_ui_style_chrome.sql); личный предпросмотр — ?ui=chrome у любой страницы.
+   Правило баланса: это рабочий инструмент — ~85% интерфейса строгое и контрастное (обсидиановый фон, тёмное стекло,
+   тонкие линии, моноширинные цифры), а хром/шипы/готика — точечно: заголовки, шапка кабинета, засечки KPI, жетон «Баф».
+   Шрифты (Cinzel + Forum для кириллицы, цифры JetBrains Mono) подгружает paintUiStyle только при этом стиле.
+   Все правила под :root[data-ui="chrome"] — без атрибута файл ничего не делает. */
+
+:root[data-ui="chrome"]{
+  --bg: #050507;
+  --bg-vignette: #050507;
+  --panel: #0d0e12;
+  --panel-2: #121318;
+  --panel-3: #181a20;
+  --border: #1b1d23;
+  --border-lit: #2a2d35;
+  --text: #eceef2;
+  --text-dim: #8b919c;
+  --danger: #8b1a33;
+  --danger-lit: #e0566e;
+  --radius: 8px;
+  --radius-sm: 5px;
+  --shadow-1: none;
+  --shadow-2: 0 24px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.06);
+  --accent-soft: rgba(220,228,240,.06);
+  --accent-line: rgba(220,228,240,.32);
+  /* жидкий хром — заголовки, активные пункты, логотип */
+  --chrome: linear-gradient(135deg, #ffffff 0%, #a8b0bc 45%, #5c6470 55%, #e2e6ec 100%);
+  /* фаска полированного металла: светлый блик сверху, почти чёрный низ */
+  --bevel: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.03));
+  /* стекло карточек — полупрозрачное (0.86) с размытием: узор фона под краями карточек угадывается, но цифры чёткие */
+  --glass: rgba(13,14,18,.86);
+  --row-line: rgba(255,255,255,.05);
+  --row-hover: rgba(214,222,235,.045);
+  --font-display: "Cinzel", "Forum", "Times New Roman", serif;
+  --font-num: "JetBrains Mono", "Inter", "Segoe UI", system-ui, sans-serif;
+}
+/* акцент в «Хроме» — холодное серебро при любой цветовой схеме клана (уходим от оранжевого);
+   !important — чтобы перебить и «Свой акцентный цвет» клана (он ставится инлайн-стилем на <html>) */
+:root[data-ui="chrome"]{ --gold: #d6dce5 !important; --gold-dim: #7d8591 !important; --focus: #c9d2de !important; }
+
+/* ---------- база ---------- */
+/* фон: почти чёрный #050507 + мягкая виньетка по краям + холодная подсветка сверху; центр (где таблицы) — ровный.
+   Орнамент киберсигилизма (assets/chrome-bg-corner.svg) — только по углам, слоем ~10%: body::before — левый
+   верхний угол, body::after — тот же рисунок, повёрнутый на 180°, — правый нижний. Всё fixed к окну: при прокрутке
+   не едет, на любом разрешении угол занимает до ~46% ширины окна (на телефоне — до 80%), рисунок векторный */
+:root[data-ui="chrome"] body{
+  background:
+    radial-gradient(ellipse 120% 100% at 50% 45%, transparent 58%, rgba(0,0,0,.55) 100%) fixed,
+    radial-gradient(1200px 460px at 50% -240px, rgba(190,204,224,.08), transparent 70%) fixed,
+    #050507;
+}
+:root[data-ui="chrome"] body::before,
+:root[data-ui="chrome"] body::after{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background: url("../assets/chrome-bg-corner.svg") left top / min(46vw, 820px) auto no-repeat;
+  opacity:.10;
+}
+:root[data-ui="chrome"] body::after{ transform: rotate(180deg); opacity:.08; }
+@media (max-width:768px){
+  :root[data-ui="chrome"] body::before,
+  :root[data-ui="chrome"] body::after{ background-size: min(80vw, 520px) auto; opacity:.08; }
+}
+/* в печати и при снимке таблиц («shot-mode») — без орнамента */
+@media print{ :root[data-ui="chrome"] body::before, :root[data-ui="chrome"] body::after{ display:none; } }
+:root[data-ui="chrome"] body.shot-mode::before,
+:root[data-ui="chrome"] body.shot-mode::after{ display:none; }
+:root[data-ui="chrome"] ::selection{ background: rgba(214,222,235,.28); color:#fff; }
+:root[data-ui="chrome"]{ scrollbar-color: #2a2d35 var(--bg); }
+:root[data-ui="chrome"] ::-webkit-scrollbar-track{ background: var(--bg); }
+:root[data-ui="chrome"] ::-webkit-scrollbar-thumb{ background: #24272e; border-color: var(--bg); }
+:root[data-ui="chrome"] ::-webkit-scrollbar-thumb:hover{ background: #5c6470; }
+
+/* заголовки: готическая антиква с отливом жидкого хрома (Cinzel; кириллица — Forum) */
+:root[data-ui="chrome"] h1,
+:root[data-ui="chrome"] .card > h2:first-child{
+  font-family: var(--font-display); font-weight:700;
+  background: var(--chrome); -webkit-background-clip:text; background-clip:text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+:root[data-ui="chrome"] h1{ font-size:24px; letter-spacing:.05em; }
+:root[data-ui="chrome"] .card > h2:first-child{ font-size:15px; letter-spacing:.09em; text-transform:uppercase; }
+:root[data-ui="chrome"] h2, :root[data-ui="chrome"] h3{ letter-spacing:.01em; }
+:root[data-ui="chrome"] a{ color: #dfe4eb; text-underline-offset:3px; }
+:root[data-ui="chrome"] .hint{ color: var(--text-dim); }
+
+/* ---------- поверхности: тёмное матовое стекло + фаска 1px ---------- */
+:root[data-ui="chrome"] .card{
+  border:1px solid transparent;
+  background:
+    linear-gradient(var(--glass), var(--glass)) padding-box,
+    var(--bevel) border-box;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+:root[data-ui="chrome"] .modal,
+:root[data-ui="chrome"] .cmdk,
+:root[data-ui="chrome"] .login-card{
+  border:1px solid transparent;
+  background: linear-gradient(#0d0e12, #0d0e12) padding-box, var(--bevel) border-box;
+}
+:root[data-ui="chrome"] .modal-overlay,
+:root[data-ui="chrome"] .cmdk-overlay{ background: rgba(2,2,4,.74); }
+:root[data-ui="chrome"] .cmdk-item.on{ background: var(--row-hover); box-shadow: inset 2px 0 0 #d6dce5; }
+:root[data-ui="chrome"] .empty-hint{ background: rgba(255,255,255,.012); border-color: #23262d; }
+
+/* ---------- кнопки: тёмный металл; главная — полированный хром с тёмным текстом ---------- */
+:root[data-ui="chrome"] .btn{
+  background: linear-gradient(180deg, #1a1c22, #111217);
+  border-color: #2c2f37; box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+:root[data-ui="chrome"] .btn:hover{ background: linear-gradient(180deg, #22252c, #15161b); border-color: #4a505b; }
+:root[data-ui="chrome"] .btn-primary{
+  background: linear-gradient(180deg, #f4f6f9, #b9c0ca 55%, #8f97a3);
+  border-color: #c9cfd8; color: #0a0b0e; font-weight:600;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 18px rgba(214,222,235,.14);
+}
+:root[data-ui="chrome"] .btn-primary:hover{ background: linear-gradient(180deg, #ffffff, #cfd5dd 55%, #a1a9b4); border-color:#e2e6ec; color:#0a0b0e; }
+:root[data-ui="chrome"] .btn-danger{ background: linear-gradient(180deg, #1d1116, #140c10); border-color: #4a1a28; color: var(--danger-lit); }
+:root[data-ui="chrome"] .btn-danger:hover{ background: #8b1a33; border-color: #b1304d; color:#fff; }
+:root[data-ui="chrome"] .btn-ghost{ background:none; border-color:transparent; box-shadow:none; }
+:root[data-ui="chrome"] .btn-ghost:hover{ color:#fff; background: var(--row-hover); }
+
+/* ---------- поля ввода ---------- */
+:root[data-ui="chrome"] input[type="text"], :root[data-ui="chrome"] input[type="password"], :root[data-ui="chrome"] input[type="email"],
+:root[data-ui="chrome"] input[type="date"], :root[data-ui="chrome"] input[type="number"], :root[data-ui="chrome"] input[type="search"],
+:root[data-ui="chrome"] select, :root[data-ui="chrome"] textarea{
+  background: #08090c; border-color: #24272e;
+}
+:root[data-ui="chrome"] input:focus-visible, :root[data-ui="chrome"] select:focus-visible, :root[data-ui="chrome"] textarea:focus-visible{
+  border-color: #aeb6c2; box-shadow: 0 0 0 3px rgba(200,210,225,.12);
+}
+:root[data-ui="chrome"] input[type="checkbox"], :root[data-ui="chrome"] input[type="radio"]{ accent-color: #c9d0da; }
+:root[data-ui="chrome"] .field label{ letter-spacing:.04em; }
+
+/* ---------- метки: тёмные стеклянные капсулы с металлической обводкой ---------- */
+:root[data-ui="chrome"] .badge,
+:root[data-ui="chrome"] .chip{ background: rgba(10,11,15,.75); border-color: rgba(200,210,225,.2); }
+
+/* ---------- таблицы: без декора — тонкие разделители, мягкая серебристая подсветка строки, цифры моноширинные ---------- */
+:root[data-ui="chrome"] table{ font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+:root[data-ui="chrome"] table.data-table th, :root[data-ui="chrome"] table.data-table td,
+:root[data-ui="chrome"] table.cab-history-table th, :root[data-ui="chrome"] table.cab-history-table td{ border-bottom:1px solid var(--row-line); }
+:root[data-ui="chrome"] table th{ letter-spacing:.06em; text-transform:uppercase; font-size:10.5px; }
+:root[data-ui="chrome"] table.data-table tr:hover td,
+:root[data-ui="chrome"] table.cab-history-table tbody tr:hover td{ background: var(--row-hover); }
+
+/* ---------- оболочка: меню слева ---------- */
+:root[data-ui="chrome"] .sidebar-nav{ background: linear-gradient(180deg, #0a0b0e, #070709); border-right-color: rgba(255,255,255,.06); }
+:root[data-ui="chrome"] .sidebar-nav a:hover,
+:root[data-ui="chrome"] .nav-group-toggle:hover{ background: var(--row-hover); color:#fff; }
+:root[data-ui="chrome"] .sidebar-nav a.active{
+  color:#fff;
+  background: linear-gradient(90deg, rgba(214,222,235,.10), rgba(214,222,235,.02));
+  box-shadow: inset 0 0 0 1px rgba(214,222,235,.10);
+}
+:root[data-ui="chrome"] .sidebar-nav a.active::before{ background: var(--chrome); box-shadow: 0 0 10px rgba(230,236,245,.55); }
+:root[data-ui="chrome"] .sidebar-brand{ background: radial-gradient(140px 70px at 50% 0%, rgba(214,222,235,.12), transparent); border-bottom-color: rgba(255,255,255,.06); }
+:root[data-ui="chrome"] .brand-name{
+  /* Cinzel — капитель и шире Inter: уменьшаем, чтобы длинное название клана влезало в меню */
+  font-family: var(--font-display) !important; font-size:14px !important; letter-spacing:0 !important; font-weight:600;
+  background: var(--chrome); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter: drop-shadow(0 2px 10px rgba(214,222,235,.18));
+}
+:root[data-ui="chrome"] .brand-blades use{ fill: #c9d0da !important; }
+:root[data-ui="chrome"] .nav-collapse-btn{ background: #08090b; border-top-color: rgba(255,255,255,.06); }
+
+/* виджет профиля справа сверху */
+:root[data-ui="chrome"] .who-widget{
+  border:1px solid transparent;
+  background: linear-gradient(rgba(13,14,18,.9), rgba(13,14,18,.9)) padding-box, var(--bevel) border-box;
+}
+:root[data-ui="chrome"] .who-menu, :root[data-ui="chrome"] .who-account-ctx{ background:#0d0e12; border-color:#2a2d35; }
+
+/* скелет загрузки — холодный */
+:root[data-ui="chrome"] .section-loader .spin{ border-top-color: #d6dce5; }
+
+/* ---------- KPI-плитки (кабинет, отчёты): стекло, моноширинные цифры, острые засечки в углах ---------- */
+:root[data-ui="chrome"] .rep-tile{
+  border:1px solid transparent; border-radius:6px;
+  background: linear-gradient(180deg, #121318, #0b0c10) padding-box, var(--bevel) border-box;
+  transition: box-shadow .2s;
+}
+:root[data-ui="chrome"] .rep-tile .val{ font-family: var(--font-num); font-weight:600; letter-spacing:-.01em; }
+:root[data-ui="chrome"] .rep-tile .lbl{ letter-spacing:.06em; text-transform:uppercase; font-size:10.5px; }
+/* полоска цвета слева → четыре микро-засечки по углам (маска из шипа, заливка — хром) */
+:root[data-ui="chrome"] .rep-tile::after{
+  inset:3px; width:auto; opacity:.4;
+  background: var(--chrome);
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 0H13L8.5 1.4Q2.4 2.4 1.4 8.5L0 13Z'/%3E%3C/svg%3E") top left / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M14 0H1L5.5 1.4Q11.6 2.4 12.6 8.5L14 13Z'/%3E%3C/svg%3E") top right / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 14H13L8.5 12.6Q2.4 11.6 1.4 5.5L0 1Z'/%3E%3C/svg%3E") bottom left / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M14 14H1L5.5 12.6Q11.6 11.6 12.6 5.5L14 1Z'/%3E%3C/svg%3E") bottom right / 11px 11px no-repeat;
+          mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 0H13L8.5 1.4Q2.4 2.4 1.4 8.5L0 13Z'/%3E%3C/svg%3E") top left / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M14 0H1L5.5 1.4Q11.6 2.4 12.6 8.5L14 13Z'/%3E%3C/svg%3E") top right / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M0 14H13L8.5 12.6Q2.4 11.6 1.4 5.5L0 1Z'/%3E%3C/svg%3E") bottom left / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M14 14H1L5.5 12.6Q11.6 11.6 12.6 5.5L14 1Z'/%3E%3C/svg%3E") bottom right / 11px 11px no-repeat;
+  transition: opacity .2s, filter .2s;
+}
+:root[data-ui="chrome"] .rep-tile:hover{ box-shadow: 0 0 0 1px rgba(214,222,235,.12), 0 8px 24px rgba(0,0,0,.4); }
+:root[data-ui="chrome"] .rep-tile:hover::after{ opacity:1; filter: drop-shadow(0 0 3px rgba(240,244,255,.9)); }
+/* цвет плитки — тонкой линией снизу вместо полосы, чтобы не терять смысл «килы/смерти/…» */
+:root[data-ui="chrome"] .rep-tile::before{
+  content:""; position:absolute; left:14px; right:14px; bottom:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--tile, #5c6470), transparent); opacity:.7;
+}
+:root[data-ui="chrome"] .rep-tile.t-kills{ --tile: #eef2f7; }
+:root[data-ui="chrome"] .rep-tile.t-deaths{ --tile: #c2304f; }
+:root[data-ui="chrome"] .rep-tile.t-kd{ --tile: #a98bf0; }
+:root[data-ui="chrome"] .rep-tile.t-pvp{ --tile: #8fb4ff; }
+:root[data-ui="chrome"] .rep-tile.t-pve{ --tile: #6fd0d8; }
+
+/* ================= «Мой кабинет» (my-cabinet.html): точечная инкрустация ================= */
+
+/* шапка профиля: полупрозрачный симметричный сигил на фоне */
+:root[data-ui="chrome"] .cab-head{
+  background:
+    radial-gradient(520px 180px at 50% 0%, rgba(214,222,235,.07), transparent 70%) padding-box,
+    linear-gradient(var(--glass), var(--glass)) padding-box,
+    var(--bevel) border-box;
+}
+:root[data-ui="chrome"] .cab-head::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background: url("../assets/chrome-sigil.svg") center / auto 135% no-repeat;
+  opacity:.13;
+}
+:root[data-ui="chrome"] .cab-head > *{ position:relative; }
+
+/* аватар: серебряная готическая оправа (кольцо из хрома + шипы сверху/снизу/по бокам) с лёгким свечением */
+:root[data-ui="chrome"] .cab-head .avatar-wrap{ margin:8px 6px; }
+:root[data-ui="chrome"] .cab-head .avatar{ border:2px solid #060608; box-shadow: 0 0 22px rgba(214,222,235,.18), 0 8px 24px rgba(0,0,0,.6); }
+:root[data-ui="chrome"] .cab-head .avatar-wrap::before{
+  content:""; position:absolute; inset:-3px; border-radius:50%; padding:2px; pointer-events:none;
+  background: conic-gradient(from 210deg, #ffffff, #8a929e, #e2e6ec, #4e5560, #ffffff 60%, #a8b0bc, #ffffff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 4px rgba(230,236,245,.45));
+}
+:root[data-ui="chrome"] .cab-head .avatar-wrap::after{
+  content:""; position:absolute; inset:-15px; pointer-events:none;
+  background: url("../assets/chrome-frame.svg") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 3px rgba(230,236,245,.5));
+}
+:root[data-ui="chrome"] .cab-head .sub-avatar{ z-index:1; border-color:#060608; box-shadow: 0 0 0 1px #a8b0bc; }
+
+/* ник — вытянутая готика с металлическим отливом */
+:root[data-ui="chrome"] .cab-head .name{
+  font-family: var(--font-display); font-size:26px; font-weight:700; letter-spacing:.06em;
+  background: var(--chrome); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+  filter: drop-shadow(0 1px 8px rgba(214,222,235,.15));
+}
+:root[data-ui="chrome"] .cab-head .cls{ letter-spacing:.08em; text-transform:uppercase; font-size:11.5px; }
+
+/* «Баф» — металлический жетон, по наведению — проходящий блик */
+:root[data-ui="chrome"] .cab-buff{
+  position:relative; overflow:hidden; border-radius:6px; border:1px solid transparent;
+  background:
+    linear-gradient(180deg, #1d2027, #0d0e12) padding-box,
+    linear-gradient(135deg, #ffffff, #8a929e 45%, #3e444d 55%, #d6dce5) border-box;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.45);
+  color: #b9c0ca;
+}
+:root[data-ui="chrome"] .cab-buff .lbl{
+  font-family: var(--font-display); letter-spacing:.08em; text-transform:uppercase;
+  background: var(--chrome); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent;
+}
+:root[data-ui="chrome"] .cab-buff .copy{ border-radius:4px; background:#08090c; border-color:#3a3f48; }
+:root[data-ui="chrome"] .cab-buff::after{
+  content:""; position:absolute; top:-20%; bottom:-20%; left:-60%; width:40%; pointer-events:none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent);
+  transform: skewX(-18deg); opacity:0;
+}
+:root[data-ui="chrome"] .cab-buff:hover::after{ animation: l2ChromeShimmer .9s ease-out; }
+@keyframes l2ChromeShimmer{ 0%{ left:-60%; opacity:1; } 100%{ left:130%; opacity:1; } }
+@media (prefers-reduced-motion: reduce){ :root[data-ui="chrome"] .cab-buff:hover::after{ animation:none; } }
+
+/* график «Килы / Смерти»: столбцы с вертикальным градиентом и светящейся верхней кромкой, пунктирная сетка */
+:root[data-ui="chrome"] .cab-chart-bars{
+  border-bottom-color: #2a2d35;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='30'%3E%3Cpath d='M0 29.5h4' stroke='rgba(255,255,255,0.09)'/%3E%3C/svg%3E") 0 0 / 8px 30px repeat;
+}
+:root[data-ui="chrome"] .cab-chart-col{ border-radius:2px 2px 0 0; }
+:root[data-ui="chrome"] .cab-chart-col:hover{ background: var(--row-hover); }
+:root[data-ui="chrome"] .cab-chart-col b{ border-radius:1px 1px 0 0; }
+:root[data-ui="chrome"] .cab-chart-col b.k{
+  background: linear-gradient(180deg, #ffffff 0%, #cfd6e0 30%, rgba(140,152,170,.25) 100%);
+  box-shadow: 0 -1px 0 #ffffff, 0 -2px 8px rgba(235,242,255,.55);
+}
+:root[data-ui="chrome"] .cab-chart-col b.d{
+  background: linear-gradient(180deg, #e0405f 0%, #8b1530 55%, rgba(70,8,22,.35) 100%);
+  box-shadow: 0 -1px 0 #ff7d93, 0 -2px 8px rgba(224,64,95,.5);
+}
+:root[data-ui="chrome"] .cab-chart-legend i{ border-radius:1px; }
+:root[data-ui="chrome"] .cab-chart-legend span:first-child > i{ background: linear-gradient(180deg,#fff,#a8b0bc) !important; }
+:root[data-ui="chrome"] .cab-chart-legend span:nth-child(2) > i{ background: linear-gradient(180deg,#e0405f,#8b1530) !important; }
+:root[data-ui="chrome"] .cab-chart-axis span{ font-family: var(--font-num); font-size:9.5px; }
+
+/* мероприятия (Istina, Осада…): тёмные стеклянные капсулы, металлическая обводка, приглушённый неон
+   (цвет --pill в «Хроме» — только аметист / холодный синий, см. PILL_COLORS в my-cabinet.html) */
+:root[data-ui="chrome"] .cab-ev-pill{
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif; letter-spacing:.02em;
+  border:1px solid transparent;
+  background:
+    linear-gradient(rgba(10,11,15,.92), rgba(10,11,15,.92)) padding-box,
+    linear-gradient(180deg, rgba(230,236,245,.38), rgba(120,128,140,.12)) border-box;
+  color: color-mix(in srgb, var(--pill) 72%, #fff);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--pill) 55%, transparent);
+}
+
+/* таблица истории кабинета: «0» тусклее, цифры моно */
+:root[data-ui="chrome"] table.cab-history-table td.zero{ color:#454a53; }
+:root[data-ui="chrome"] table.cab-history-table thead th{ background: #0d0e12; }
+
+/* пункты буста, тумблеры кабинета */
+:root[data-ui="chrome"] .cab-boost-item,
+:root[data-ui="chrome"] .cab-toggle-row{ background: #0f1014; border-color: #1f2228; }

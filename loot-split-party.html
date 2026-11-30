@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ДКП Пати — Кабинет клана</title>
 <link rel="stylesheet" href="js/theme.css?v=54" />
-<link rel="stylesheet" href="js/theme-minimal.css?v=7" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
 <style>
   .ls-wrap{ padding:0 0 24px; }
   .ls-wrap .page-head{ margin-bottom:0; }
@@ -197,13 +197,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
-<script src="js/supabase-client.js?v=34"></script>
-<script src="js/classes.js?v=3"></script>
-<script src="js/i18n.js?v=151"></script>
+<script src="js/supabase-client.js?v=36"></script>
+<script src="js/classes.js?v=4"></script>
+<script src="js/i18n.js?v=156"></script>
 <script src="js/datepicker.js?v=2"></script>
 <script src="js/table-cards.js?v=2"></script>
 <script src="js/num-format.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
+<script src="js/boost-calc.js?v=1"></script>
 <script>
 (async function(){
   const session = await L2Cabinet.requireSession();
@@ -248,9 +249,8 @@
   const BLANK_IMG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'></svg>";
   function classIcon(name){ return name && window.L2_CLASS_ICON ? window.L2_CLASS_ICON(name) : null; }
 
-  let boostSections = [];
-  let boostItems = [];
-  let boostValueSet = new Set();   // `${nickname}|${item_id}`
+  // «Процент буста» — общий расчёт js/boost-calc.js (тот же, что в «Проверке буста», «ДКП Соло», «Группах», кабинете)
+  const boost = L2Boost.create();
 
   let partyCoefficients = new Map(); // group_id -> coefficient
 
@@ -453,54 +453,20 @@
 
   async function loadBoostStructure(){
     const [{ data: s }, { data: it }] = await Promise.all([
-      db.from("boost_sections").select("id, sort_order").order("sort_order"),
-      db.from("boost_items")
-        .select("id, section_id, name, weight, sort_order, subgroup, hidden, merged_with_prev, merge_all_required")
-        .order("sort_order"),
+      db.from("boost_sections").select("id, name, sort_order").order("sort_order"),
+      db.from("boost_items").select(L2Boost.ITEM_FIELDS).order("sort_order"),
     ]);
-    boostSections = s || [];
-    boostItems = (it || []).map(x => ({ ...x, weight: Number(x.weight) }));
+    boost.setStructure(s, it);
   }
 
   async function loadBoostValues(){
     const { data } = await L2Cabinet.selectAll(() => db.from("boost_member_values").select("nickname, item_id, enabled").eq("enabled", true).order("nickname").order("item_id"));
-    boostValueSet = new Set();
-    (data || []).forEach(r => { if(r.enabled) boostValueSet.add(r.nickname + "|" + r.item_id); });
+    boost.setValues(data);
   }
 
-  // ---- те же формулы, что в «Проверке буста»/«ДКП Соло», чтобы % совпадал 1-в-1 ----
-  function itemsOfSection(secId){
-    return boostItems.filter(i => i.section_id === secId).sort((a,b)=> a.sort_order - b.sort_order || a.name.localeCompare(b.name));
-  }
-  function orderedBoostItems(){
-    return boostSections.flatMap(s => itemsOfSection(s.id)).filter(i => !i.hidden);
-  }
-  function mergeGroups(list){
-    const out = [];
-    list.forEach(item => {
-      const prev = out[out.length - 1];
-      const sameBlock = prev && prev[0].section_id === item.section_id && (prev[0].subgroup || "") === (item.subgroup || "");
-      if(item.merged_with_prev && sameBlock) prev.push(item);
-      else out.push([item]);
-    });
-    return out;
-  }
-  function isAllRequired(group){ return group.length > 1 && group.some(i => i.merge_all_required); }
-  function groupScore(group, nick){
-    const onItems = group.filter(i => boostValueSet.has(nick + "|" + i.id));
-    if(isAllRequired(group)) return onItems.length === group.length ? group.reduce((s,i)=>s+i.weight,0) : 0;
-    return onItems.reduce((s,i)=>s+i.weight,0);
-  }
-  function maxBoostScore(){ return orderedBoostItems().reduce((s,i)=> s + i.weight, 0); }
-  function boostScoreOf(nick){ return mergeGroups(orderedBoostItems()).reduce((s,g)=> s + groupScore(g, nick), 0); }
-  // «Минимальный % буста» (Админ-панель → «ДКП») — только пока реальный балл
-  // человека ровно 0 (в «Проверке буста» ничего не отмечено); хоть один
-  // отмеченный пункт сразу возвращает приоритет реальному проценту
-  function percentOf(nick){
-    if(minBoostPercent > 0 && boostScoreOf(nick) === 0) return minBoostPercent;
-    const mx = maxBoostScore();
-    return mx ? (boostScoreOf(nick) / mx) * 100 : 0;
-  }
+  // правила расчёта (склейка, «всё или ничего», минимальный %) — в js/boost-calc.js; ник из «Групп» сопоставляется
+  // с ником переписи (под которым сохранён буст) по ключу — разное написание не обнуляет буст
+  function percentOf(nick){ return boost.percent(nick); }
   // коэффициент задаётся прямо на пати (Админ-панель → «Правила клана», список
   // рядом с коэффициентами профессий) — не считается средним по участникам
   async function loadPartyCoefficients(){
@@ -531,12 +497,11 @@
   // «показывать только тех, кто хоть раз ходил» — общая с «ДКП Соло» настройка из
   // Админ-панели → «ДКП»; здесь означает «пати, где вообще была явка»
   let hideZeroAttendance = false;
-  // «Минимальный % буста» — тоже общая с «ДКП Соло» настройка; см. percentOf() выше
-  let minBoostPercent = 0;
+  // «Минимальный % буста» — тоже общая с «ДКП Соло» настройка; применяет js/boost-calc.js
   async function loadLootSplitSettings(){
     const { data } = await db.from("loot_split_settings").select("hide_zero_attendance, min_boost_percent").eq("clan_id", profile.clan_id).maybeSingle();
     hideZeroAttendance = !!data?.hide_zero_attendance;
-    minBoostPercent = Number(data?.min_boost_percent) || 0;
+    boost.setMinPercent(data?.min_boost_percent);
   }
 
   // «Коэффициент пати-лидерам» — свой множитель для каждого текущего пати-лидера

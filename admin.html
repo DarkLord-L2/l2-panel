@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" />
 <link rel="stylesheet" href="js/theme.css?v=54" />
-<link rel="stylesheet" href="js/theme-minimal.css?v=7" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
 <style>
   .admin-wrap{ display:flex; flex-direction:column; gap:14px; padding:0 0 32px; }
   .admin-head{ display:flex; align-items:center; justify-content:space-between; }
@@ -291,15 +291,14 @@
   .us-mock.m-default .m-card{ border-radius:8px; border:1px solid #26282e; background: linear-gradient(180deg, #1b1c21, #15161a); box-shadow: 0 4px 12px rgba(0,0,0,.35); }
   .us-mock.m-default .m-tile{ border-radius:6px; background:#1f2026; border-left:2px solid var(--gold); }
   .us-mock.m-default .m-btn{ border-radius:5px; background: linear-gradient(180deg, #52b073, #3f9560); box-shadow: 0 2px 8px rgba(70,160,102,.35); }
-  /* «Строгий» — плоско, тонкие линии, острые углы, кнопка-инверсия */
-  .us-mock.m-minimal{ background:#0a0a0b; }
-  .us-mock.m-minimal .m-nav{ border-right:1px solid #212123; }
-  .us-mock.m-minimal .m-nav i{ border-radius:0; margin:0; height:7px; background:none; border-bottom:1px solid #1a1a1c; }
-  .us-mock.m-minimal .m-nav i.on{ background:#141415; box-shadow: inset 2px 0 0 var(--gold); }
-  .us-mock.m-minimal .m-h{ background:#ececee; height:7px; width:38%; border-radius:0; }
-  .us-mock.m-minimal .m-card{ border-radius:3px; border:1px solid #212123; background:#0e0e0f; }
-  .us-mock.m-minimal .m-tile{ border-radius:2px; border:1px solid #2d2d30; }
-  .us-mock.m-minimal .m-btn{ border-radius:2px; background:#ececee; }
+  /* «Хром» — обсидиан, стекло с фаской, жидкий хром в заголовке и кнопке */
+  .us-mock.m-chrome{ background: radial-gradient(160px 60px at 60% -20px, rgba(190,204,224,.16), transparent), #060608; }
+  .us-mock.m-chrome .m-nav{ background:#08090b; border-right:1px solid rgba(255,255,255,.06); }
+  .us-mock.m-chrome .m-nav i.on{ background: linear-gradient(90deg, rgba(214,222,235,.3), rgba(214,222,235,.05)); box-shadow: inset 2px 0 0 #fff; }
+  .us-mock.m-chrome .m-h{ background: linear-gradient(135deg, #fff 0%, #a8b0bc 45%, #5c6470 55%, #e2e6ec 100%); border-radius:1px; }
+  .us-mock.m-chrome .m-card{ border-radius:5px; border:1px solid transparent; background: linear-gradient(#0d0e12,#0d0e12) padding-box, linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.03)) border-box; }
+  .us-mock.m-chrome .m-tile{ border-radius:3px; background:#121318; border:1px solid #23262d; }
+  .us-mock.m-chrome .m-btn{ border-radius:3px; background: linear-gradient(180deg, #f4f6f9, #b9c0ca 55%, #8f97a3); }
 </style>
 </head>
 <body>
@@ -692,7 +691,7 @@
     <div class="admin-tab-panel" data-panel="branding">
   <section class="card">
     <h2 data-i18n="admin.uiStyleTitle">Стиль интерфейса</h2>
-    <p class="hint" data-i18n="admin.uiStyleHint">Общий вид всего сайта: кнопки, карточки, меню, таблицы. Применяется сразу всем в клане; цветовая схема и стиль шапки ниже работают в любом из них.</p>
+    <p class="hint" data-i18n="admin.uiStyleHint">Общий вид всего сайта: кнопки, карточки, меню, таблицы. Применяется сразу всем в клане; стиль шапки ниже работает в обоих, а цветовая схема и свой акцент — только в «Обычном» («Хром» всегда серебряный).</p>
     <div class="ui-style-grid" id="uiStyleGrid"></div>
     <p class="error-msg" id="uiStyleError"></p>
   </section>
@@ -855,15 +854,15 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
-<script src="js/supabase-client.js?v=34"></script>
-<script src="js/i18n.js?v=151"></script>
+<script src="js/supabase-client.js?v=36"></script>
+<script src="js/i18n.js?v=156"></script>
 <script src="js/nav-config.js?v=3"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/nick-tools.js?v=7"></script>
 <script src="js/invite.js?v=2"></script>
 <script src="js/backup.js?v=7"></script>
 <script src="js/num-format.js?v=1"></script>
-<script src="js/classes.js?v=3"></script>
+<script src="js/classes.js?v=4"></script>
 <script>
 (async function(){
   const session = await L2Cabinet.requireSession();
@@ -2558,10 +2557,10 @@
     { key: "pillars-flank", i18nKey: "admin.brandStylePillarsFlank", label: "Название между палками" },
     { key: "pillars-cross", i18nKey: "admin.brandStylePillarsCross", label: "Палки сквозь название" },
   ];
-  // ---- Стиль интерфейса (clans.ui_style, SQL: schema_ui_style.sql): «Обычный» / «Строгий» (js/theme-minimal.css) ----
+  // ---- Стиль интерфейса (clans.ui_style, SQL: schema_ui_style.sql): «Обычный» / «Хром» (js/theme-chrome.css; SQL: schema_ui_style_chrome.sql) ----
   const UI_STYLES = [
     { key: "default", i18nKey: "admin.uiStyleDefault", label: "Обычный", descKey: "admin.uiStyleDefaultDesc", desc: "Мягкие скругления, градиенты и свечение цвета клана." },
-    { key: "minimal", i18nKey: "admin.uiStyleMinimal", label: "Строгий", descKey: "admin.uiStyleMinimalDesc", desc: "Минимализм: плоско, тонкие линии, острые углы, без свечений." },
+    { key: "chrome", i18nKey: "admin.uiStyleChrome", label: "Хром", descKey: "admin.uiStyleChromeDesc", desc: "Кибер-готика: обсидиан, тёмное стекло, жидкий хром и острые засечки." },
   ];
   let uiStyleKey = "default";
   function renderUiStyleGrid(){
@@ -2688,7 +2687,9 @@
     // стиль интерфейса — тоже отдельным запросом (колонка ui_style появится после schema_ui_style.sql)
     try{
       const r = await db.from("clans").select("ui_style").eq("id", profile.clan_id).maybeSingle();
-      if(!r.error && r.data && UI_STYLES.some(s => s.key === r.data.ui_style)) uiStyleKey = r.data.ui_style;
+      // «Строгий» (minimal) удалён — в базе он мог остаться до SQL schema_ui_style_chrome.sql: показываем как «Хром»
+      const st = r.data && r.data.ui_style === "minimal" ? "chrome" : r.data && r.data.ui_style;
+      if(!r.error && UI_STYLES.some(s => s.key === st)) uiStyleKey = st;
     }catch(e){}
     renderUiStyleGrid();
     updateLogoPreview();

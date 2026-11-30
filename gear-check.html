@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Проверка буста — Кабинет клана</title>
 <link rel="stylesheet" href="js/theme.css?v=54" />
-<link rel="stylesheet" href="js/theme-minimal.css?v=7" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
 <style>
   .gc-wrap{ padding:0 0 32px; }
   .gc-avg{ display:inline-flex; align-items:center; gap:8px; font-size:13px; color: var(--text-dim); margin:0; }
@@ -372,6 +372,7 @@
       <button type="button" class="gc-back-arrow" id="gcBackBtn" data-i18n-attr="title:gearCheck.backBtnTitle" title="Выбрать другую группу" style="display:none;">←</button>
       <h1 data-i18n="gearCheck.title">Проверка буста</h1>
     </div>
+    <button class="btn" id="gcBuilderBtn" style="display:none;" data-i18n="gearCheck.builderBtn">⚙ Настроить пункты</button>
   </div>
 
   <div id="gcPickView">
@@ -411,6 +412,7 @@
       <button class="btn btn-primary" id="addSectionBtn" style="display:none;" data-i18n="gearCheck.addSectionBtn">+ Раздел</button>
     </div>
     <button class="gc-foot-toggle" id="footToggleBtn" data-i18n-attr="title:gearCheck.toolsBtnTitle" title="Инструменты" style="display:none;"><span class="arrow">▸</span></button>
+    <button class="btn" id="drawerBuilderBtn" style="display:none;" data-i18n="gearCheck.builderBtn">⚙ Настроить пункты</button>
     <button class="btn" id="drawerClose" data-i18n="gearCheck.closeBtn">Закрыть</button>
   </div>
 </div>
@@ -445,13 +447,9 @@
       </div>
     </details>
     <details class="help-section">
-      <summary data-i18n="gearCheck.helpColumnsSummary">Настройка столбцов (главный админ и админ)</summary>
+      <summary data-i18n="gearCheck.helpColumnsSummary">Настройка пунктов (главный админ и админ)</summary>
       <div class="help-body" data-i18n-html="gearCheck.helpColumnsBody">
-        <p>Кнопка «+» в шапке таблицы, последним столбцом, добавляет новый пункт: имя, вес, потом можно загрузить картинку. Если разделов ещё нет, автоматически создастся раздел «Общая»; если разделов несколько — спросит, в какой добавить.</p>
-        <p>То же самое можно делать в панели справа: внизу кнопка «✎ Редактировать» показывает у разделов и пунктов кружок (скрыть/показать), карандаш (имя/вес/фото) и крестик (удалить совсем); «+ Раздел» тоже внизу. Пока «Редактировать» не нажат, панель чистая — видны только тумблеры.</p>
-        <p><b>Скрыть</b> — пункт пропадает из таблицы и не считается в баллах, но тумблеры участников по нему сохраняются: в любой момент можно снова показать, ничего не переделывая. <b>Удалить</b> — совсем, без возврата.</p>
-        <p><b>Склеить с предыдущим пунктом</b> (галочка в окне пункта) — соседние пункты одного раздела становятся одной колонкой: общий вес в шапке и один балл в строке участника, в панели — одна карточка со своими тумблерами. Склеивать можно и больше двух: отмечайте галочку у каждого следующего пункта цепочки.</p>
-        <p><b>Балл только если включено всё склеенное</b> — вторая галочка рядом. С ней группа даёт баллы, лишь когда у участника отмечены все её пункты; не хватает хотя бы одного — 0 баллов за всю группу. Без неё считается сумма того, что включено. Достаточно отметить у любого пункта группы.</p>
+        <p>Разделы и пункты настраиваются в окне «⚙ Настроить пункты» (кнопка вверху страницы, в панели участника и «+» в шапке таблицы). Слева — дерево: разделы, подразделы и пункты с весом; связанные пункты отмечены скобкой. Справа — настройки выбранного: название, картинка, вес и его доля от максимума, где лежит и порядок, подпись (общая или по классам), связка с соседями, показ, своё название/картинка/подпись для каждого класса и предпросмотр «как увидит участник». Изменения применяются кнопкой «Сохранить».</p><p><b>Скрыт</b> — пункт пропадает из таблицы и не считается в баллах, но отметки участников по нему сохраняются: в любой момент можно снова показать. <b>Удалить</b> — совсем, без возврата.</p><p><b>Связка с соседями</b> — пункт объединяется с пунктом выше в одну колонку (общий вес, один балл в строке) и одну карточку у участника, тумблеры у каждого свои. Баллы связки: «за каждый отмеченный» или «только если отмечены все» — иначе 0.</p>
       </div>
     </details>
   </div>
@@ -609,10 +607,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
-<script src="js/supabase-client.js?v=34"></script>
-<script src="js/i18n.js?v=151"></script>
+<script src="js/supabase-client.js?v=36"></script>
+<script src="js/i18n.js?v=156"></script>
 <script src="js/nick-match.js?v=8"></script>
-<script src="js/classes.js?v=3"></script>
+<script src="js/boost-calc.js?v=1"></script>
+<script src="js/boost-builder.js?v=4"></script>
+<script src="js/classes.js?v=4"></script>
 <script>
 (async function(){
   const session = await L2Cabinet.requireSession();
@@ -632,7 +632,25 @@
   const isPartyRestricted = !isAdmin && !!profile.party_id;
   const db = L2Cabinet.client;
   document.getElementById("wrap").style.display = "";
-  document.getElementById("addSectionBtn").style.display = isAdmin ? "" : "none";
+  // структура (разделы/пункты) настраивается в «Конструкторе буста» (js/boost-builder.js) — отдельное окно во весь экран;
+  // панель участника — только его тумблеры. Старый режим «✎ Редактировать» в панели больше не показывается
+  document.getElementById("addSectionBtn").style.display = "none";
+  function openBuilder(focusItemId){
+    L2BoostBuilder.open({
+      db, clanId: profile.clan_id, focusItemId,
+      onClose: async (changed) => {
+        if(!changed) return;
+        await Promise.all([loadStructure(), loadValues(), loadClassValues(), loadSectionClassImages()]);
+        if(document.getElementById("gcTableView").style.display !== "none") renderTable();
+        if(document.getElementById("drawerOverlay").classList.contains("show")) renderDrawerBody();
+      },
+    });
+  }
+  if(isAdmin){
+    document.getElementById("gcBuilderBtn").style.display = "";
+    document.getElementById("gcBuilderBtn").addEventListener("click", () => openBuilder());
+    document.getElementById("drawerBuilderBtn").addEventListener("click", () => openBuilder());
+  }
   document.getElementById("gcSoloBtn").addEventListener("click", () => { selectedGroupId = SOLO_KEY; showTableView(L2I18n.t("gearCheck.soloLabel", "Соло")); pushGcHistory(); });
 
   // ---- кнопка «Назад» браузера должна выходить из таблицы группы к экрану выбора,
@@ -715,7 +733,6 @@
   let nicks = [];
   let sections = [];     // [{id, name, sort_order}]
   let items = [];        // [{id, section_id, name, icon, weight, sort_order}]
-  let valueSet = new Set(); // `${nickname}|${item_id}` — включённые
   let memberInfo = new Map();  // nickname -> {class_name, icon}
   let groups = [];             // [{id, name, sort_order}]
   let membersByGroup = new Map(); // group_id -> [nickname, ...]
@@ -729,7 +746,6 @@
   let dragCard = null;       // .gc-item-card, который сейчас тащат (перетаскивание пунктов)
   let dragSourceGrid = null; // .gc-item-grid, откуда он взят — нужен, чтобы перенумеровать и его тоже
 
-  function keyOf(nick, itemId){ return nick + "|" + itemId; }
 
   // перепись/группы иногда пишут один и тот же ник по-разному (кириллица/латиница
   // похожих букв, цифра 0 вместо буквы O/О — К0РТЕС/K0PTEC/КОРТЕС/KOPTEC, регистр) —
@@ -867,9 +883,11 @@
       card.addEventListener("click", () => { selectedGroupId = g.id; showTableView(g.name); pushGcHistory(); });
       grid.appendChild(card);
     });
+    // тот же отбор, что в самом списке «Соло» (currentNicks) — по нормализованному нику, иначе число на кнопке
+    // расходилось со списком внутри, когда ник в «Группах» и в переписи написан по-разному
     const grouped = new Set();
-    membersByGroup.forEach(list => list.forEach(n => grouped.add(n)));
-    const soloCount = nicks.filter(n => !grouped.has(n)).length;
+    membersByGroup.forEach(list => list.forEach(n => grouped.add(normalizeNick(n))));
+    const soloCount = nicks.filter(n => !grouped.has(normalizeNick(n))).length;
     document.getElementById("gcSoloBtn").textContent = L2I18n.t("gearCheck.soloBtnWithCount", "Соло — участники без группы ({n})").replace("{n}", soloCount);
   }
 
@@ -904,6 +922,7 @@
     ]);
     sections = s || [];
     items = (it || []).map(x => ({ ...x, weight: Number(x.weight) }));
+    calc.setStructure(sections, items);
   }
 
   async function loadClassValues(){
@@ -929,12 +948,13 @@
     return sec.reference_image || null;
   }
 
-  // текст под названием пункта: общий или свой для класса участника
+  // текст под названием пункта: своя подсказка для класса участника, если задана («Конструктор буста» → «По классам»),
+  // иначе общая подсказка пункта. per_class (= у пункта есть подсказки по классам) нужен только для пометки
+  // «нет значения для этого класса», когда ни своей, ни общей нет
   function subtitleFor(item, nick){
-    if(!item.per_class) return item.subtitle || "";
     const cls = (memberInfo.get(nick) || {}).class_name;
-    if(!cls) return "";
-    return classValues.get(item.id + "|" + cls)?.value_text || "";
+    const own = cls ? classValues.get(item.id + "|" + cls)?.value_text : "";
+    return own || item.subtitle || "";
   }
 
   // название и картинка пункта — свои для класса участника, если заданы в
@@ -960,72 +980,36 @@
     return [...set].sort((a,b) => a.localeCompare(b));
   }
 
+  // ---- расчёт баллов и процента — общий модуль js/boost-calc.js (тот же в ДКП Соло/Пати, «Группах», кабинете) ----
+  // отметки сопоставляются с человеком по ключу ника (L2Nick.key), поэтому разное написание не теряет буст
+  const calc = L2Boost.create();
   async function loadValues(){
     const { data } = await L2Cabinet.selectAll(() => db.from("boost_member_values").select("nickname, item_id, enabled").eq("enabled", true).order("nickname").order("item_id"));
-    valueSet = new Set();
-    (data || []).forEach(r => { if(r.enabled) valueSet.add(keyOf(r.nickname, r.item_id)); });
+    calc.setValues(data);
   }
 
-  // «Минимальный % буста» (Админ-панель → «ДКП») — применяется только тем, у кого
-  // реальный балл = 0 (ничего не отмечено); хоть один отмеченный пункт — минимум
-  // отменяется, приоритет у реального процента (см. percentOf ниже)
-  let minBoostPercent = 0;
+  // «Минимальный % буста» (Админ-панель → «ДКП») — выдаётся только тем, у кого не отмечено НИ ОДНОГО видимого
+  // пункта; хоть одна отметка — считается реальный процент, даже если он ниже минимума
   async function loadMinBoostPercent(){
     const { data } = await db.from("loot_split_settings").select("min_boost_percent").eq("clan_id", profile.clan_id).maybeSingle();
-    minBoostPercent = Number(data?.min_boost_percent) || 0;
+    calc.setMinPercent(data?.min_boost_percent);
   }
 
   function itemsOfSection(secId){
     return items.filter(i => i.section_id === secId).sort((a,b)=> a.sort_order - b.sort_order || a.name.localeCompare(b.name));
   }
-  function orderedItems(){
-    // все НЕ скрытые пункты в порядке разделов → внутри раздела по sort;
-    // скрытые не идут ни в таблицу, ни в счёт баллов, но данные по ним не трогаем
-    return sections.flatMap(s => itemsOfSection(s.id)).filter(i => !i.hidden);
-  }
-  // соседние пункты, склеенные флагом merged_with_prev, собираются в один блок:
-  // [[пункт], [пункт, пункт], ...]. Склейка не перескакивает через границу раздела
-  // или подраздела — иначе «предыдущий» был бы совсем из другого места списка
-  function mergeGroups(list){
-    const out = [];
-    list.forEach(item => {
-      const prev = out[out.length - 1];
-      const sameBlock = prev
-        && prev[0].section_id === item.section_id
-        && (prev[0].subgroup || "") === (item.subgroup || "");
-      if(item.merged_with_prev && sameBlock) prev.push(item);
-      else out.push([item]);
-    });
-    return out;
-  }
-
+  // все НЕ скрытые пункты по порядку разделов (скрытые не идут ни в таблицу, ни в баллы, данные по ним не трогаем)
+  function orderedItems(){ return calc.ordered(); }
+  // соседние пункты с merged_with_prev — один блок (не через границу раздела/подраздела)
+  function mergeGroups(list){ return calc.mergeGroups(list); }
   // «всё или ничего» — свойство всей склеенной группы, отмечать можно у любого её пункта
-  function isAllRequired(group){ return group.length > 1 && group.some(i => i.merge_all_required); }
-
-  // сколько баллов даёт группа конкретному участнику: обычно это сумма включённых
-  // пунктов, а с галочкой «только если включено всё» — либо весь вес, либо ноль
-  function groupScore(group, nick){
-    const onItems = group.filter(i => valueSet.has(keyOf(nick, i.id)));
-    if(isAllRequired(group)){
-      return onItems.length === group.length ? group.reduce((s, i) => s + i.weight, 0) : 0;
-    }
-    return onItems.reduce((s, i) => s + i.weight, 0);
-  }
-
-  function maxScore(){ return orderedItems().reduce((s,i)=> s + i.weight, 0); }
-  function scoreOf(nick){
-    return mergeGroups(orderedItems()).reduce((s, g) => s + groupScore(g, nick), 0);
-  }
-  // минимум подставляется, только пока у человека реальный балл ровно 0 (ничего
-  // не отмечено) — хоть один отмеченный пункт сразу возвращает приоритет
-  // настоящему проценту, даже если тот ниже минимума
-  function isMinBoostApplied(nick){ return minBoostPercent > 0 && scoreOf(nick) === 0; }
-  function percentOf(nick){
-    if(isMinBoostApplied(nick)) return minBoostPercent;
-    const mx = maxScore();
-    return mx ? (scoreOf(nick) / mx) * 100 : 0;
-  }
-
+  function isAllRequired(group){ return calc.isAllRequired(group); }
+  function groupScore(group, nick){ return calc.groupScore(group, nick); }
+  function maxScore(){ return calc.max(); }
+  function scoreOf(nick){ return calc.score(nick); }
+  function isMinBoostApplied(nick){ return calc.minApplied(nick); }
+  function percentOf(nick){ return calc.percent(nick); }
+  function hasValue(nick, itemId){ return calc.has(nick, itemId); }
   function renderTable(){
     const cols = orderedItems();
     const head = document.getElementById("gcHead");
@@ -1060,7 +1044,7 @@
     if(isAdmin) h += `<th><button class="btn gc-add-col-btn" id="addColBtn" title="${escapeHtml(L2I18n.t("gearCheck.addColumnTitle", "Добавить столбец"))}">+</button></th>`;
     h += "</tr>";
     head.innerHTML = h;
-    if(isAdmin) document.getElementById("addColBtn").addEventListener("click", addColumn);
+    if(isAdmin) document.getElementById("addColBtn").addEventListener("click", () => openBuilder());
 
     body.innerHTML = "";
     list.forEach(nick => {
@@ -1100,11 +1084,11 @@
       colGroups.forEach(group => {
         // у склеенных пунктов балл общий; зелёным — только когда включены все,
         // иначе видно, что часть группы у человека не отмечена
-        const onItems = group.filter(i => valueSet.has(keyOf(nick, i.id)));
+        const onItems = group.filter(i => hasValue(nick, i.id));
         const cls = "gc-cell" + (onItems.length === group.length ? " on" : "") + (group.length > 1 ? " gc-merged" : "");
         const title = group.length > 1
           ? ' title="' + escapeHtml(
-              group.map(i => `${nameFor(i, nick)}: ${valueSet.has(keyOf(nick, i.id)) ? L2I18n.t("gearCheck.hasValue", "есть") : L2I18n.t("gearCheck.noValue", "нет")}`).join(", ") +
+              group.map(i => `${nameFor(i, nick)}: ${hasValue(nick, i.id) ? L2I18n.t("gearCheck.hasValue", "есть") : L2I18n.t("gearCheck.noValue", "нет")}`).join(", ") +
               (isAllRequired(group) ? L2I18n.t("gearCheck.mergedAllRequiredHint", " — балл только если есть всё") : "")
             ) + '"'
           : "";
@@ -1147,9 +1131,10 @@
     const avatar = document.getElementById("drawerAvatar");
     avatar.src = info.icon || classIcon(info.class_name) || BLANK_IMG;
     avatar.style.display = "";
-    document.getElementById("classValuesBtn").style.display = isAdmin ? "" : "none";
-    document.getElementById("editModeBtn").style.display = isAdmin ? "" : "none";
-    document.getElementById("footToggleBtn").style.display = isAdmin ? "" : "none";
+    document.getElementById("classValuesBtn").style.display = "none";
+    document.getElementById("editModeBtn").style.display = "none";
+    document.getElementById("footToggleBtn").style.display = "none";
+    document.getElementById("drawerBuilderBtn").style.display = isAdmin ? "" : "none";
     document.getElementById("footTools").classList.remove("open");
     document.getElementById("footToggleBtn").classList.remove("open");
     editMode = false;
@@ -1436,7 +1421,7 @@
 
   function applyMergeNote(note){
     const group = note._group || [];
-    const onCount = group.filter(i => valueSet.has(keyOf(currentNick, i.id))).length;
+    const onCount = group.filter(i => hasValue(currentNick, i.id)).length;
     const all = onCount === group.length;
     note.textContent = all
       ? L2I18n.t("gearCheck.fullyCounted", "Засчитано полностью")
@@ -1489,7 +1474,7 @@
     sw.className = "gc-switch";
     const cb = document.createElement("input");
     cb.type = "checkbox";
-    cb.checked = valueSet.has(keyOf(currentNick, item.id));
+    cb.checked = hasValue(currentNick, item.id);
     cb.disabled = !(isAdmin || isPartyLeaderOfNick(currentNick));
     cb.addEventListener("change", () => toggleValue(item.id, cb.checked));
     const track = document.createElement("span"); track.className = "track";
@@ -1544,8 +1529,7 @@
       { onConflict: "nickname,item_id" }
     );
     if(error){ alert(L2I18n.t("gearCheck.saveValueFailed", "Не удалось сохранить: ") + error.message); return; }
-    const k = keyOf(currentNick, itemId);
-    if(on) valueSet.add(k); else valueSet.delete(k);
+    calc.set(currentNick, itemId, on);
     refreshMergeNotes();
     renderTable();
   }
@@ -1806,7 +1790,8 @@
     errEl.textContent = "";
     const name = document.getElementById("itemName").value.trim();
     const weight = Number(document.getElementById("itemWeight").value);
-    if(!name || !isFinite(weight)){ errEl.textContent = L2I18n.t("gearCheck.checkNameAndWeight", "Проверьте название и вес."); return; }
+    // вес 0 или меньше ломает процент (может уйти ниже 0 или выше 100) — разрешаем только положительный
+    if(!name || !isFinite(weight) || weight <= 0 || weight > 1000){ errEl.textContent = L2I18n.t("gearCheck.checkNameAndWeight", "Проверьте название и вес (вес — число больше 0)."); return; }
 
     const row = {
       name, weight,
