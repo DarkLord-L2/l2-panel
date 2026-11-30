@@ -4,8 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Перепись клана — Кабинет клана</title>
-<link rel="stylesheet" href="js/theme.css?v=55" />
-<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
+<link rel="stylesheet" href="js/theme.css?v=56" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=4" />
 <style>
   /* «Перепись клана» больше не привязана к календарной неделе — вкладки на
      произвольные даты (когда вздумается), а не ◀/▶ по 7 дней. Общий
@@ -33,6 +33,12 @@
   }
   .cw-tab{ font-size:12.5px; padding:6px 12px; }
   .cw-new-hint{ margin:8px 0 0; }
+  .same-box{ margin-top:10px; padding:10px 12px; border:1px solid var(--warn, #d9a441); border-radius:var(--radius); background: rgba(217,164,65,.07); }
+  .same-head{ font-size:12.5px; color: var(--text); margin-bottom:6px; line-height:1.45; }
+  .same-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; padding:6px 0; border-top:1px solid var(--border); font-size:12.5px; color: var(--text-dim); }
+  .same-row b{ color: var(--text); }
+  .same-row > span{ flex:1 1 260px; min-width:0; }
+  .same-row .btn{ padding:4px 10px; font-size:12px; }
   /* новый (по сравнению с предыдущей по времени переписью) ник — слегка зелёный чип
      с зелёной полоской слева, тот же приём, что у активного пункта в сайдбаре */
   .roster-chip.cw-new{ box-shadow: inset 3px 0 0 var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); background: color-mix(in srgb, var(--ok) 12%, transparent); }
@@ -184,9 +190,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
-<script src="js/supabase-client.js?v=36"></script>
+<script src="js/supabase-client.js?v=38"></script>
 <script src="js/classes.js?v=4"></script>
-<script src="js/i18n.js?v=157"></script>
+<script src="js/i18n.js?v=159"></script>
 <script src="js/paste-drop.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/nick-tools.js?v=7"></script>
@@ -262,6 +268,81 @@
       line.append(b, document.createTextNode(list.join(", ")));
       parent.appendChild(line);
     });
+  }
+
+  // «Похоже, это один человек»: среди ушедших и пришедших — почти одинаковые ники (распознавание прочитало по-разному:
+  // IIJOTBA / IIJIOTBA). Без этого человек каждую перепись то «ушёл», то «вернулся». Пара — только если ники ни разу не стояли
+  // в одной переписи (иначе это два разных игрока). «Разные люди» запоминается в браузере тем же ключом, что «Ники и игроки».
+  function likelySame(d){
+    if(!window.L2Nick || !window.L2NickTools) return [];
+    const ig = L2NickTools.loadIgnored(profile.clan_id);
+    const weeksOf = (nick) => new Set(allEntries.filter(e => e.nickname === nick).map(e => e.week_start));
+    const joined = d.fresh.concat(d.back), taken = new Set(), out = [];
+    d.gone.forEach(g => {
+      const kg = L2Nick.ocrKey(g);
+      if(!kg || /^[0Oo1lIi|!]{3,}$/.test(g)) return;
+      let best = null;
+      joined.forEach(j => {
+        if(taken.has(j)) return;
+        const kj = L2Nick.ocrKey(j);
+        if(!kj) return;
+        const lim = Math.min(kg.length, kj.length) >= 6 ? 2 : 1;
+        const dist = L2Nick.distance(kg, kj);
+        if(dist <= lim && (!best || dist < best.dist)) best = { j, dist };
+      });
+      if(!best) return;
+      const A = weeksOf(g), B = weeksOf(best.j);
+      for(const w of A) if(B.has(w)) return;
+      const key = "twin:" + [g, best.j].sort().join("\u0001");
+      if(ig.has(key)) return;
+      taken.add(best.j);
+      out.push({ gone: g, joined: best.j, key, wGone: A.size, wJoined: B.size });
+    });
+    return out;
+  }
+  function appendSameBox(parent, d){
+    const pairs = likelySame(d);
+    if(!pairs.length) return;
+    const box = document.createElement("div");
+    box.className = "same-box";
+    const h = document.createElement("div");
+    h.className = "same-head";
+    h.textContent = "Похоже, это один человек — ник прочитан по-разному (" + pairs.length + "). Выберите правильное написание — ник заменится везде: перепись, группы, явка, статистика, буст.";
+    box.appendChild(h);
+    pairs.forEach(p => {
+      const r = document.createElement("div");
+      r.className = "same-row";
+      const lbl = document.createElement("span");
+      const b1 = document.createElement("b"); b1.textContent = p.gone;
+      const b2 = document.createElement("b"); b2.textContent = p.joined;
+      lbl.append(b1, document.createTextNode(" (ушёл, переписей: " + p.wGone + ") ↔ "), b2, document.createTextNode(" (пришёл, переписей: " + p.wJoined + ")"));
+      r.appendChild(lbl);
+      const mk = (right, wrong) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn same-yes";
+        b.textContent = "Верно «" + right + "»";
+        b.title = "Заменить «" + wrong + "» на «" + right + "» везде и запомнить привязку";
+        b.addEventListener("click", async () => {
+          if(!confirm("Заменить «" + wrong + "» на «" + right + "» везде (перепись, группы, явка, статистика, налоги, буст)?\n\nЭто один и тот же человек — дубли не появятся. Отменить можно только обратной заменой в «Ники и игроки».")) return;
+          r.querySelectorAll("button").forEach(x => x.disabled = true);
+          const problems = await L2NickTools.rename(db, { clanId: profile.clan_id, userId: profile.id }, wrong, right);
+          if(problems.length) alert(L2I18n.t("admin.nicksRenamePartial", "Не всё удалось: ") + problems.join("; "));
+          try { window.top.L2Nav && window.top.L2Nav.refreshNickBadge && setTimeout(() => window.top.L2Nav.refreshNickBadge(true), 1500); } catch(e){}
+          await loadAll();
+        });
+        return b;
+      };
+      // первой — кнопка за написание, которое чаще встречается в переписях
+      const first = p.wJoined > p.wGone ? [p.joined, p.gone] : [p.gone, p.joined];
+      r.append(mk(first[0], first[1]), mk(first[1], first[0]));
+      const no = document.createElement("button");
+      no.type = "button"; no.className = "btn same-no";
+      no.textContent = "Разные люди";
+      no.addEventListener("click", () => { const ig = L2NickTools.loadIgnored(profile.clan_id); ig.add(p.key); L2NickTools.saveIgnored(profile.clan_id, ig); r.remove(); if(!box.querySelector(".same-row")) box.remove(); });
+      r.appendChild(no);
+      box.appendChild(r);
+    });
+    parent.appendChild(box);
   }
 
   async function loadAll(){
@@ -583,6 +664,7 @@
         .replace("{date}", shortLabel(prevDate)).replace("{n}", d.fresh.length + d.back.length) +
         " · " + L2I18n.t("census.diffGone", "ушли: {n}").replace("{n}", d.gone.length);
       appendDiffDetails(newHintEl, d);
+      if(isAdmin) appendSameBox(newHintEl, d);
       newHintEl.style.display = "";
     } else {
       newHintEl.style.display = "none";

@@ -61,6 +61,11 @@
   :root[data-ui="chrome"] body::before,
   :root[data-ui="chrome"] body::after{ background-size: min(80vw, 520px) auto; opacity:.08; }
 }
+/* раздел внутри оболочки (data-embed — ставит js/supabase-client.js): фон и орнамент рисует только оболочка, на всё окно,
+   а страница раздела прозрачная — без второго слоя виньетки и сдвинутых узоров (шов у левого края контента) */
+:root[data-ui="chrome"][data-embed] body{ background: transparent; }
+:root[data-ui="chrome"][data-embed] body::before,
+:root[data-ui="chrome"][data-embed] body::after{ display:none; }
 /* в печати и при снимке таблиц («shot-mode») — без орнамента */
 @media print{ :root[data-ui="chrome"] body::before, :root[data-ui="chrome"] body::after{ display:none; } }
 :root[data-ui="chrome"] body.shot-mode::before,
@@ -78,6 +83,8 @@
   background: var(--chrome); -webkit-background-clip:text; background-clip:text;
   color: transparent; -webkit-text-fill-color: transparent;
 }
+/* плашки со своим фоном внутри хромового заголовка (например «сегодня» в журнале) — иначе текст наследует прозрачную заливку */
+:root[data-ui="chrome"] .day-today-tag{ -webkit-text-fill-color:#111; }
 :root[data-ui="chrome"] h1{ font-size:24px; letter-spacing:.05em; }
 :root[data-ui="chrome"] .card > h2:first-child{ font-size:15px; letter-spacing:.09em; text-transform:uppercase; }
 :root[data-ui="chrome"] h2, :root[data-ui="chrome"] h3{ letter-spacing:.01em; }
@@ -146,7 +153,10 @@
 :root[data-ui="chrome"] table.cab-history-table tbody tr:hover td{ background: var(--row-hover); }
 
 /* ---------- оболочка: меню слева ---------- */
-:root[data-ui="chrome"] .sidebar-nav{ background: linear-gradient(180deg, #0a0b0e, #070709); border-right-color: rgba(255,255,255,.06); }
+:root[data-ui="chrome"] .sidebar-nav{ background: linear-gradient(180deg, #0a0b0e, #070709); border-right-color: rgba(255,255,255,.06);
+  /* полоса прокрутки меню не видна, пока мышь не над меню (место под неё остаётся — пункты не прыгают) */
+  scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
+:root[data-ui="chrome"] .sidebar-nav:hover{ scrollbar-color: #2a2d35 transparent; }
 :root[data-ui="chrome"] .sidebar-nav a:hover,
 :root[data-ui="chrome"] .nav-group-toggle:hover{ background: var(--row-hover); color:#fff; }
 :root[data-ui="chrome"] .sidebar-nav a.active{

@@ -4,8 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Пульт КЛа — Кабинет клана</title>
-<link rel="stylesheet" href="js/theme.css?v=55" />
-<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
+<link rel="stylesheet" href="js/theme.css?v=56" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=4" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" />
 <style>
@@ -204,6 +204,22 @@
   .tops button:hover{ background:color-mix(in srgb, var(--text) 6%, transparent); }
   .tops button span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tops button em{ font-style:normal; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .bwarn{ font-size:12.5px; color:var(--text); padding:6px 9px; margin:0 0 8px; border-radius:7px; border:1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+    background:color-mix(in srgb, var(--warn) 9%, transparent); line-height:1.45; }
+  .bwarn.bad{ border-color:color-mix(in srgb, var(--bad) 50%, transparent); background:color-mix(in srgb, var(--bad) 9%, transparent); }
+  .bwarn b{ font-variant-numeric:tabular-nums; }
+  .bwarn .go{ margin-left:4px; white-space:nowrap; }
+  .lsum{ font-size:12.5px; color:var(--text-dim); }
+  .lsum b{ color:var(--text); }
+  .lrow{ display:grid; grid-template-columns: minmax(180px, 260px) 44px minmax(0,1fr); gap:6px 12px; align-items:center; padding:8px 0; border-top:1px solid var(--border); margin-top:8px; }
+  .lrow .lt b{ display:block; font-size:13px; }
+  .lrow .lt small{ display:block; font-size:11px; color:var(--text-dim); margin-top:1px; }
+  .lrow .ln{ font-size:22px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; color:var(--text-dim); }
+  .lrow.bad .ln{ color:var(--bad); } .lrow.warn .ln{ color:var(--warn); }
+  .lchips{ display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
+  .lchips .chip:not([data-nick]){ cursor:default; }
+  .lchips .chip:not([data-nick]):hover{ border-color:var(--border-lit); color:var(--text); }
+  @media (max-width: 760px){ .lrow{ grid-template-columns: minmax(0,1fr) 40px; } .lchips{ grid-column: 1 / -1; } }
   .det-hint{ margin:-4px 0 8px; font-size:11.5px; color:var(--text-dim); }
   .bp{ font-weight:700; } .bp.hi{ color:var(--ok); } .bp.mid{ color:var(--gold); } .bp.lo{ color:var(--warn); }
 
@@ -348,6 +364,11 @@
     </section>
   </div>
 
+  <section class="pn" id="pLogins" tabindex="0" role="link" style="margin-top:12px;">
+    <div class="pn-h"><p class="kd-cap"><i></i>Логины на сайт</p><span class="go">→ Админ-панель · Пользователи</span></div>
+    <div id="gBody"><div class="muted">Загрузка…</div></div>
+  </section>
+
   <section class="det">
     <div class="det-h">
       <h2>Участники<small id="detSub"></small></h2>
@@ -396,8 +417,8 @@
 
 <script src="js/page-keys.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
-<script src="js/supabase-client.js?v=36"></script>
-<script src="js/i18n.js?v=157"></script>
+<script src="js/supabase-client.js?v=38"></script>
+<script src="js/i18n.js?v=159"></script>
 <script src="js/tax-flag.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/nick-tools.js?v=7"></script>
@@ -476,13 +497,18 @@
       db.from("attendance_events").select("id, week_start, event_date").gte("week_start", weeks[0]),
       db.from("clan_group_members").select("nickname, clan_groups(name, hidden)"),
       db.from("party_needs").select("id, group_id, qty"),
-      db.from("clan_groups").select("id, name"),
+      db.from("clan_groups").select("id, name, hidden, leader_nickname"),
       (L2Cabinet.ownerView && L2Cabinet.ownerView()) ? Promise.resolve({ data: null }) : db.rpc("treasury_my_access").then(r => r, () => ({ data: null })),
       // буст — тот же расчёт, что в «Проверке буста» и ДКП (js/boost-calc.js)
       db.from("boost_sections").select("id, name, sort_order"),
       db.from("boost_items").select(L2Boost.ITEM_FIELDS),
       L2Cabinet.selectAll(() => db.from("boost_member_values").select("nickname, item_id, enabled").eq("enabled", true).order("nickname").order("item_id")),
       db.from("loot_split_settings").select("min_boost_percent").eq("clan_id", clanId).maybeSingle(),
+    ]);
+    // логины: кто есть на сайте и когда входил (время входа — supabase/schema_last_sign_in.sql; нет функции — просто без него)
+    const [profs, signIns] = await Promise.all([
+      db.from("profiles").select("id, username, nickname, delete_protected, roles(key)").eq("clan_id", clanId),
+      db.rpc("clan_users_last_sign_in").then(r => r, () => ({ data: null, error: true })),
     ]);
     if(census.error) throw census.error;
     if(evs.error) throw evs.error;
@@ -610,7 +636,21 @@
       }
     }
 
-    S = { joined, left, prevCensus, fullIdx, boost, boostOn, fight, clanNow, clanBef, weeks, curW, prevW, latest, taxesOn, rows, repIdx, evPerWeek, weekPeople, evNow, nd, gName, tr, roster };
+    // --- логины
+    const lastIn = new Map(!signIns.error && signIns.data ? signIns.data.map(r => [r.id, r.last_sign_in_at]) : []);
+    const users = (profs.data || []).map(u => ({ ...u, k: u.nickname ? key(u.nickname) : null, last: lastIn.has(u.id) ? lastIn.get(u.id) : undefined }));
+    const byKey = new Map(); users.forEach(u => { if(u.k){ if(!byKey.has(u.k)) byKey.set(u.k, []); byKey.get(u.k).push(u); } });
+    const logins = {
+      total: users.length,
+      signInKnown: !signIns.error && !!signIns.data,
+      plNoLogin: (groups.data || []).filter(g => !g.hidden && g.leader_nickname && !byKey.has(key(g.leader_nickname))).map(g => ({ nick: g.leader_nickname, party: g.name })),
+      gone: users.filter(u => u.id !== profile.id && u.k && roster.size && !roster.has(u.k)),
+      dup: [...byKey.values()].filter(a => a.length > 1),
+      noNick: users.filter(u => !u.nickname),
+      never: users.filter(u => u.last === null),
+      stale: users.filter(u => u.last && (Date.now() - new Date(u.last).getTime()) > 30 * 864e5),
+    };
+    S = { logins, joined, left, prevCensus, fullIdx, boost, boostOn, fight, clanNow, clanBef, weeks, curW, prevW, latest, taxesOn, rows, repIdx, evPerWeek, weekPeople, evNow, nd, gName, tr, roster };
     render();
     loadNicks(force);
   }
@@ -704,7 +744,7 @@
 
     // таблица
     $("detSub").textContent = "перепись " + (S.latest ? dm(S.latest) : "—") + " · " + chel(R.length);
-    renderBoost(); renderLb(); renderWeek();
+    renderBoost(); renderLb(); renderWeek(); renderLogins();
     $("cNoBoost").textContent = R.filter(r => r.noBoost).length;
     $("detSeg").querySelector('[data-f="noBoost"]').hidden = !S.boostOn;
     $("thBoost").hidden = !S.boostOn;
@@ -726,7 +766,12 @@
     const el = $("bBody");
     if(!S.boostOn){ el.innerHTML = '<div class="muted">Буст ещё не настроен — пункты задаются в «Проверке буста» → «Конструктор буста».</div>'; return; }
     const R = S.rows, checked = R.filter(r => r.boost != null), none = R.length - checked.length;
-    if(!checked.length){ el.innerHTML = '<div class="big"><b>—</b><span>буст пока не отмечен ни у кого из ' + R.length + ' человек в клане</span></div><p class="muted" style="margin:8px 0 0">Отмечается в «Проверке буста»: открой участника и поставь галочки у того, что у него есть. Здесь появится средний буст и чего не хватает клану.</p>'; return; }
+    // «не проверен» и минимальный %: у кого ничего не отмечено, ДКП считает минимальный % — при 100 непроверенные получают как полностью бустанутые
+    const minP = Number(S.boost.minPercent) || 0;
+    const warn = (none ? '<div class="bwarn' + (none / Math.max(1, R.length) > .5 ? " bad" : "") + '">Буст не проверен у <b>' + none + "</b> из " + R.length + ' <span class="go">→ Проверка буста</span></div>' : "") +
+      (minP >= 100 && none ? '<div class="bwarn bad" data-goadm="dkp" title="Админ-панель → ДКП → минимальный % буста">⚠ Мин. % буста — <b>' + Math.round(minP) + "%</b>: все непроверенные (" + none + ") в ДКП получают как полностью бустанутые. Проверка буста на раздачу сейчас не влияет. " + '<span class="go">→ Админ-панель · ДКП</span></div>'
+        : minP > 0 && none ? '<div class="bwarn" data-goadm="dkp">Непроверенным в ДКП ставится минимум — <b>' + Math.round(minP) + '%</b> <span class="go">→ Админ-панель · ДКП</span></div>' : "");
+    if(!checked.length){ el.innerHTML = warn + '<div class="big"><b>—</b><span>буст пока не отмечен ни у кого из ' + R.length + ' человек в клане</span></div><p class="muted" style="margin:8px 0 0">Отмечается в «Проверке буста»: открой участника и поставь галочки у того, что у него есть. Здесь появится средний буст и чего не хватает клану.</p>'; return; }
     const avg = checked.reduce((a, r) => a + r.boost, 0) / checked.length;
     const segs = BUCKETS.map(b => ({ ...b, n: checked.filter(r => b.test(r.boost)).length }));
     const w = (n) => (R.length ? n / R.length * 100 : 0) + "%";
@@ -735,7 +780,7 @@
     // чего чаще всего не хватает — среди тех, у кого буст вообще отмечен
     const miss = S.boost.ordered().filter(i => i.weight > 0).map(i => ({ name: i.name, n: checked.filter(r => !S.boost.has(r.nick, i.id)).length }))
       .filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
-    el.innerHTML =
+    el.innerHTML = warn +
       '<div class="big"><b class="bp ' + (checked.length ? bcls(avg) : "") + '">' + (checked.length ? pct(avg) : "—") + "</b><span>средний буст · отмечен у " + checked.length + " из " + R.length + "</span></div>" +
       '<div class="bar">' + bar + "</div>" +
       '<div class="lg">' + segs.map(b => '<span data-bb="' + b.id + '" title="Показать их в таблице ниже"><i style="background:' + b.color + '"></i>' + b.label + " <b>" + b.n + "</b></span>").join("") +
@@ -763,6 +808,24 @@
     const evN = S.evPerWeek[cur], ppN = S.weekPeople[cur].size;
     $("wkNowV").textContent = !evN ? "—" : ppN ? evN + " · " + ppN + " чел." : evN;
     $("wkNowS").textContent = (!evN ? "мероприятий ещё не было" : ppN ? "мероприятий · разных людей на них" : plural(evN, "мероприятие", "мероприятия", "мероприятий") + ", посещаемость ещё не отмечена") + " (" + weekRange(S.curW) + ")";
+  }
+  function renderLogins(){
+    const L = S.logins, el = $("gBody");
+    const dmy = (iso) => { const d = new Date(iso); return String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0"); };
+    const chipsOf = (arr, fmt, nickOf) => arr.slice(0, 12).map(x => '<button type="button" class="chip"' + (nickOf && nickOf(x) ? ' data-nick="' + esc(nickOf(x)) + '"' : "") + ">" + esc(fmt(x)) + "</button>").join("") + (arr.length > 12 ? '<span class="chip more">ещё ' + (arr.length - 12) + "</span>" : "");
+    const rows = [];
+    const row = (cls, title, sub, n, chipsHtml) => rows.push('<div class="lrow ' + cls + '"><div class="lt"><b>' + title + "</b><small>" + sub + '</small></div><div class="ln">' + n + '</div><div class="lchips">' + chipsHtml + "</div></div>");
+    if(L.gone.length) row("bad", "Логины ушедших", "ника нет в последней переписи — можно удалить в Админ-панели", L.gone.length, chipsOf(L.gone, u => u.username + " · " + u.nickname));
+    if(L.plNoLogin.length) row("warn", "ПЛ без логина", "лидер пати не может зайти: отметить буст, набор в пати, раздачу", L.plNoLogin.length, chipsOf(L.plNoLogin, x => x.nick + " · " + x.party, x => x.nick));
+    if(L.dup.length) row("warn", "Один ник на нескольких логинах", "лишний логин лучше удалить", L.dup.length, chipsOf(L.dup, a => a[0].nickname + ": " + a.map(u => u.username).join(", ")));
+    if(L.noNick.length) row("warn", "Логин без ника", "кабинет и права ПЛ работают по нику — впиши ник в профиле", L.noNick.length, chipsOf(L.noNick, u => u.username));
+    if(L.signInKnown){
+      if(L.never.length) row("", "Ни разу не входили", "логин выдан, но им не пользуются", L.never.length, chipsOf(L.never, u => u.username));
+      if(L.stale.length) row("", "Не заходили больше 30 дней", "", L.stale.length, chipsOf(L.stale, u => u.username + " · " + dmy(u.last)));
+    }
+    el.innerHTML = '<div class="lsum">Аккаунтов на сайте: <b>' + L.total + "</b> · в клане по переписи: <b>" + S.rows.length + "</b>" +
+      (L.signInKnown ? "" : ' · <span title="Выполните в Supabase файл supabase/schema_last_sign_in.sql">время входа не видно — нужен SQL</span>') + "</div>" +
+      (rows.length ? rows.join("") : '<div class="muted" style="margin-top:6px">С логинами всё в порядке ✓</div>');
   }
   function renderLb(){
     const el = $("lBody"), F = [...S.fight.values()];
@@ -847,6 +910,8 @@
   $("pBoost").addEventListener("click", (e) => {
     const lg = e.target.closest("[data-bb]");
     if(lg){ showInTable(lg.dataset.bb === "none" ? "noBoost" : lg.dataset.bb); return; }
+    const adm = e.target.closest("[data-goadm]");
+    if(adm){ go("admin", { tab: adm.dataset.goadm }); return; }
     go("gear_check");
   });
   $("pLb").addEventListener("click", (e) => {
@@ -854,7 +919,12 @@
     if(b){ openNick(b.dataset.nick); return; }
     go("leaderboard");
   });
-  [$("pBoost"), $("pLb")].forEach(el => el.addEventListener("keydown", (e) => { if((e.key === "Enter" || e.key === " ") && e.target === el){ e.preventDefault(); el.click(); } }));
+  $("pLogins").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-nick]");
+    if(b){ openNick(b.dataset.nick); return; }
+    go("admin", { tab: "users" });
+  });
+  [$("pBoost"), $("pLb"), $("pLogins")].forEach(el => el.addEventListener("keydown", (e) => { if((e.key === "Enter" || e.key === " ") && e.target === el){ e.preventDefault(); el.click(); } }));
 
   // ---------- окно с текстом ----------
   let mdBuild = null;

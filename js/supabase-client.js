@@ -40,6 +40,9 @@ function currentUiStyle(){
   }catch(e){}
   return "default";
 }
+// раздел открыт внутри оболочки (iframe index.html) — свой фон не рисуем: просвечивает фон оболочки, один на всё окно
+// (иначе виньетка и узор по углам рисовались второй раз со сдвигом на ширину меню — был заметный «шов» у левого края)
+try{ if(window.self !== window.top) document.documentElement.dataset.embed = "1"; }catch(e){ document.documentElement.dataset.embed = "1"; }
 function paintUiStyle(){
   const ui = currentUiStyle();
   if(ui === "default") delete document.documentElement.dataset.ui;
@@ -67,6 +70,37 @@ function setClanUiStyle(style, opts){
     if(opts && opts.clearPreview) localStorage.removeItem(UI_PREVIEW_KEY);
   }catch(e){}
   paintUiStyle();
+}
+
+// Личный выбор темы (переключатель «Тема» рядом с языком): хранится только в этом браузере, поверх стиля клана.
+// Вкл — «Хром», выкл — «Обычная». Разделы-iframe перекрашиваются сами (событие storage выше).
+function renderThemeSwitch(container){
+  if(!container) return;
+  const t = (k, fb) => (window.L2I18n ? L2I18n.t(k, fb) : fb);
+  container.innerHTML = "";
+  const lbl = document.createElement("label");
+  lbl.className = "theme-switch";
+  const txt = document.createElement("span");
+  txt.className = "theme-switch-txt";
+  txt.setAttribute("data-i18n", "shell.theme"); // смена языка в этой же вкладке переводит подпись сама
+  const inp = document.createElement("input");
+  inp.type = "checkbox";
+  const knob = document.createElement("i");
+  lbl.append(txt, inp, knob);
+  container.appendChild(lbl);
+  const sync = () => {
+    const chrome = currentUiStyle() === "chrome";
+    inp.checked = chrome;
+    txt.textContent = t("shell.theme", "Тема");
+    lbl.title = chrome ? t("shell.themeChrome", "Сейчас: «Хром». Выключить — обычная тема") : t("shell.themeDefault", "Сейчас: обычная тема. Включить — «Хром»");
+  };
+  inp.addEventListener("change", () => {
+    try{ localStorage.setItem(UI_PREVIEW_KEY, inp.checked ? "chrome" : "default"); }catch(e){}
+    paintUiStyle();
+    sync();
+  });
+  window.addEventListener("storage", (e) => { if(e.key === UI_PREVIEW_KEY || e.key === UI_CLAN_KEY || e.key === "l2Lang") sync(); });
+  sync();
 }
 
 const REMEMBER_KEY = "l2RememberMe";
@@ -775,6 +809,7 @@ if(/\/(attendance|census|loot-split|loot-split-party)\.html$/.test(location.path
 }
 
 window.L2Cabinet = {
+  renderThemeSwitch,
   ownerView,
   enterClanView,
   exitClanView,

@@ -4,8 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Группы — Кабинет клана</title>
-<link rel="stylesheet" href="js/theme.css?v=55" />
-<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
+<link rel="stylesheet" href="js/theme.css?v=56" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=4" />
 <style>
   .groups-wrap{ padding:0 0 32px; }
   .groups-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:10px 0 14px; }
@@ -79,6 +79,19 @@
   .group-leader-row .val{ color: var(--text); }
 
   /* короны над аватаркой участника: золотая — пати лидер, маленькая серая — зам */
+  .gm-member-card.gone{ opacity:.5; filter: grayscale(1); }
+  .gm-member-card.gone:hover{ opacity:.85; }
+  .gone-tag{ display:inline-block; margin-left:6px; padding:0 6px; border-radius:20px; font-size:10px; font-weight:600; vertical-align:2px;
+    background: color-mix(in srgb, var(--danger) 30%, transparent); color: var(--danger-lit); -webkit-text-fill-color: var(--danger-lit); }
+  .gcs-ic.gone{ opacity:.35; filter: grayscale(1); }
+  .group-card-gone{ color: var(--danger-lit); }
+  .np-list{ display:flex; flex-direction:column; gap:6px; max-height:60vh; overflow:auto; }
+  .np-row{ display:flex; align-items:center; gap:10px; padding:6px 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background: var(--panel-2); }
+  .np-row img{ width:28px; height:28px; border-radius:6px; flex:none; }
+  .np-who{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .np-who small{ color: var(--text-dim); font-size:11.5px; }
+  .np-row select{ max-width:180px; }
+  .np-row .btn{ padding:4px 12px; }
   .gm-member-card .crown-badge{
     position:absolute; left:-6px; top:-7px; font-size:17px; line-height:1;
     filter: drop-shadow(0 1px 2px rgba(0,0,0,.7));
@@ -354,6 +367,8 @@
     <div class="groups-toolbar">
       <input type="text" class="search" id="groupSearch" data-i18n-attr="placeholder:groups.searchPlaceholder" placeholder="Поиск групп..." />
       <div style="display:flex; gap:8px;">
+        <button class="btn" id="noPartyBtn" style="display:none;" title="Кто есть в последней переписи, но не состоит ни в одной группе — раскидать по пати">Без пати</button>
+        <button class="btn" id="goneBtn" style="display:none;" title="Убрать из групп тех, кого нет в последней переписи (ушли из клана)">Убрать ушедших</button>
         <button class="btn" id="hiddenGroupsBtn" style="display:none;" data-i18n="groups.hiddenGroupsBtn">Скрытые группы</button>
         <button class="btn btn-primary" id="createGroupBtn" style="display:none;" data-i18n="groups.createGroupBtn">+ Создать группу</button>
       </div>
@@ -484,6 +499,18 @@
     </div>
     <p class="error-msg" id="createGroupError"></p>
     <button class="btn btn-primary" id="createGroupConfirm" data-i18n="oc.create">Создать</button>
+  </div>
+</div>
+
+<!-- «Без пати»: кто в последней переписи, но ни в одной видимой группе — быстро раскидать по пати -->
+<div class="modal-overlay" id="noPartyOverlay">
+  <div class="modal" style="max-width:620px;">
+    <button class="modal-close" id="noPartyClose" title="Закрыть">×</button>
+    <h2>Без пати <span class="badge" id="noPartyCount"></span></h2>
+    <p class="hint">Есть в последней переписи, но не состоят ни в одной группе. Выберите пати и нажмите «→» — человек сразу добавится.</p>
+    <input type="search" id="noPartySearch" placeholder="Поиск по нику или профессии" style="width:100%; margin:0 0 10px;" />
+    <div id="noPartyList" class="np-list"></div>
+    <p class="error-msg" id="noPartyError"></p>
   </div>
 </div>
 
@@ -638,8 +665,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
-<script src="js/supabase-client.js?v=36"></script>
-<script src="js/i18n.js?v=157"></script>
+<script src="js/supabase-client.js?v=38"></script>
+<script src="js/i18n.js?v=159"></script>
 <script src="js/tax-flag.js?v=1"></script>
 <script src="js/layout-board.js?v=10"></script>
 <script src="js/nick-match.js?v=8"></script>
@@ -862,11 +889,63 @@
     return Math.round(n).toLocaleString(L2I18n.locale());
   }
 
+  // ---- кто ушёл из клана (нет в последней переписи) и кто в клане без пати ----
+  let censusNickList = [], censusKeys = new Set();
+  const isGone = (nick) => censusKeys.size > 0 && !censusKeys.has(normalizeNick(nick));
+  function goneInVisibleGroups(){
+    const out = [];
+    groups.filter(g => !g.hidden).forEach(g => (membersByGroup.get(g.id) || []).forEach(n => { if(isGone(n)) out.push({ g, nick: n }); }));
+    return out;
+  }
+  function noPartyNicks(){
+    const inGroup = new Set();
+    groups.filter(g => !g.hidden).forEach(g => (membersByGroup.get(g.id) || []).forEach(n => inGroup.add(normalizeNick(n))));
+    return censusNickList.filter(n => !inGroup.has(normalizeNick(n)));
+  }
+  function renderGroupTools(){
+    if(!isAdmin) return;
+    const np = noPartyNicks(), gone = goneInVisibleGroups();
+    const nb = document.getElementById("noPartyBtn"), gb = document.getElementById("goneBtn");
+    nb.style.display = censusNickList.length ? "" : "none";
+    nb.textContent = "Без пати: " + np.length;
+    gb.style.display = gone.length ? "" : "none";
+    gb.textContent = "Убрать ушедших (" + gone.length + ")";
+  }
+  function renderNoParty(){
+    const list = document.getElementById("noPartyList");
+    const q = document.getElementById("noPartySearch").value.trim().toLowerCase();
+    const all = noPartyNicks();
+    document.getElementById("noPartyCount").textContent = all.length;
+    const vis = groups.filter(g => !g.hidden);
+    const opts = vis.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)} (${(membersByGroup.get(g.id) || []).filter(n => !isGone(n)).length})</option>`).join("");
+    const rows = all.filter(n => { const c = (infoOf(n) || {}).class_name || ""; return !q || n.toLowerCase().includes(q) || c.toLowerCase().includes(q); });
+    list.innerHTML = rows.length ? rows.map((n, i) => {
+      const info = infoOf(n) || {};
+      const src = classIcon(info.class_name) || BLANK_IMG;
+      return `<div class="np-row"><img src="${src}" alt="" /><span class="np-who"><b>${escapeHtml(n)}</b><small>${escapeHtml(info.class_name || L2I18n.t("groups.classNotSet", "профессия не указана"))}</small></span>` +
+        `<select data-i="${i}"><option value="">— пати —</option>${opts}</select><button type="button" class="btn" data-i="${i}" title="Добавить в выбранную пати">→</button></div>`;
+    }).join("") : `<p class="hint">${all.length ? "Никого не найдено." : "Все из последней переписи уже в группах."}</p>`;
+    list.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", async () => {
+      const nick = rows[+b.dataset.i], gid = list.querySelector(`select[data-i="${b.dataset.i}"]`).value;
+      const err = document.getElementById("noPartyError"); err.textContent = "";
+      if(!gid){ err.textContent = "Выберите пати для " + nick + "."; return; }
+      b.disabled = true;
+      const existing = membersByGroup.get(gid) || [];
+      const { error } = await db.from("clan_group_members").insert({ group_id: gid, nickname: nick, sort_order: existing.length });
+      if(error){ err.textContent = error.message; b.disabled = false; return; }
+      membersByGroup.set(gid, [...existing, nick]);
+      renderNoParty();
+      renderGrid(document.getElementById("groupSearch").value);
+    }));
+  }
+
   async function loadNickOptions(){
     // только последняя неделя переписи — не вся история (она растёт каждую неделю)
     const { rows: data, weeks: censusW } = await L2Cabinet.censusWeeks(1);
     const latest = censusW[0] || null;
     const nicks = [...new Set((data || []).filter(r => r.week_start === latest).map(r => r.nickname))].sort();
+    censusNickList = nicks;
+    censusKeys = new Set(nicks.map(normalizeNick));
     document.getElementById("nickList").innerHTML = nicks.map(n => `<option value="${escapeHtml(n)}">`).join("");
   }
 
@@ -1264,7 +1343,7 @@
         const info = infoOf(nick) || {};
         const src = classIcon(info.class_name);
         const tip = nick + " — " + (info.class_name ? info.class_name + (info.class_level ? " " + info.class_level : "") : L2I18n.t("groups.classNotSet", "профессия не указана"));
-        const leaderCls = (g.leader_nickname && nick === g.leader_nickname) ? " leader" : "";
+        const leaderCls = ((g.leader_nickname && nick === g.leader_nickname) ? " leader" : "") + (isGone(nick) ? " gone" : "");
         return src
           ? `<img class="gcs-ic${leaderCls}" src="${src}" title="${escapeHtml(tip)}" alt="" />`
           : `<span class="gcs-ic gcs-none${leaderCls}" title="${escapeHtml(tip)}">?</span>`;
@@ -1283,7 +1362,7 @@
           <div class="group-card-stat"><div class="lbl">${L2I18n.t("groups.avgDamage", "Ср. Урон")}</div><div class="val">${formatShort(avgPvp)}</div></div>
         </div>
         <div class="group-card-foot">
-          <span class="group-card-count">👥 ${nicks.length}${L2I18n.t("groups.membersCountSuffix", " участников")}${groupNotes.has(g.id) ? `<span class="group-card-note" title="${escapeHtml(groupNotes.get(g.id).note)}">📝</span>` : ""}</span>
+          <span class="group-card-count">👥 ${nicks.length}${L2I18n.t("groups.membersCountSuffix", " участников")}${nicks.some(isGone) ? `<span class="group-card-gone" title="${escapeHtml("Нет в последней переписи: " + nicks.filter(isGone).join(", "))}"> · ушли: ${nicks.filter(isGone).length}</span>` : ""}${groupNotes.has(g.id) ? `<span class="group-card-note" title="${escapeHtml(groupNotes.get(g.id).note)}">📝</span>` : ""}</span>
           <span class="group-card-rank">#${rankMap.get(g.id)}</span>
         </div>
       `;
@@ -1293,6 +1372,7 @@
     groupsBoard.apply();
     renderCompare();
     syncCmpHeight();
+    renderGroupTools();
   }
 
   // назначенные лидер/зам пати (не админы) — видят и управляют только своей же
@@ -2007,7 +2087,7 @@
       const isLeader = g?.leader_nickname === nick;
       const isDeputy = g?.deputy_nickname === nick;
       const card = document.createElement("div");
-      card.className = "gm-member-card";
+      card.className = "gm-member-card" + (isGone(nick) ? " gone" : "");
       const role = roleOfClass(info.class_name);
       if(role){ card.dataset.role = role.key; card.style.setProperty("--role-c", role.color); }
       card.dataset.lbid = nick;
@@ -2017,7 +2097,7 @@
         (isDeputy ? `<span class="crown-badge deputy" title="${escapeHtml(L2I18n.t("groups.partyDeputyTitle", "Зам пати лидера"))}">👑</span>` : "") +
         (subAvatars ? `<span class="sub-avatar-row">${subAvatars}</span>` : "") +
         `</div>` +
-        `<span class="who"><span class="name">${escapeHtml(nick)}</span>` +
+        `<span class="who"><span class="name">${escapeHtml(nick)}${isGone(nick) ? `<span class="gone-tag" title="Нет в последней переписи — ушёл из клана">не в клане</span>` : ""}</span>` +
         `<span class="cls" title="${escapeHtml(clsLabel)}">${escapeHtml(clsLabel)}</span></span>`;
       const menuBtn = document.createElement("button");
       menuBtn.className = "gm-member-menu-btn";
@@ -2488,6 +2568,29 @@
     });
   }
 
+  document.getElementById("noPartyBtn").addEventListener("click", () => {
+    document.getElementById("noPartyError").textContent = "";
+    renderNoParty();
+    document.getElementById("noPartyOverlay").classList.add("show");
+  });
+  document.getElementById("noPartySearch").addEventListener("input", renderNoParty);
+  document.getElementById("noPartyClose").addEventListener("click", () => document.getElementById("noPartyOverlay").classList.remove("show"));
+  document.getElementById("noPartyOverlay").addEventListener("click", (e) => { if(e.target.id === "noPartyOverlay") e.currentTarget.classList.remove("show"); });
+  document.getElementById("goneBtn").addEventListener("click", async () => {
+    const gone = goneInVisibleGroups();
+    if(!gone.length) return;
+    const byG = new Map();
+    gone.forEach(x => { if(!byG.has(x.g.name)) byG.set(x.g.name, []); byG.get(x.g.name).push(x.nick); });
+    const text = [...byG.entries()].map(([g, ns]) => g + ": " + ns.join(", ")).join("\n");
+    if(!confirm("Убрать из групп тех, кого нет в последней переписи (" + gone.length + ")?\n\n" + text + "\n\nУбираются только из группы — явка, статистика, налоги и буст остаются. Скрытые группы не трогаются.")) return;
+    const btn = document.getElementById("goneBtn"); btn.disabled = true;
+    const results = await Promise.all(gone.map(x => db.from("clan_group_members").delete().eq("group_id", x.g.id).eq("nickname", x.nick)));
+    btn.disabled = false;
+    const failed = results.find(r => r.error);
+    if(failed) alert(failed.error.message);
+    await loadGroups();
+    renderGrid(document.getElementById("groupSearch").value);
+  });
   document.getElementById("hiddenGroupsBtn").addEventListener("click", () => {
     renderHiddenGroupsList();
     document.getElementById("hiddenGroupsOverlay").classList.add("show");
