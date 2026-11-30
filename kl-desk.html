@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Пульт КЛа — Кабинет клана</title>
+<link rel="stylesheet" href="js/theme.css?v=55" />
+<link rel="stylesheet" href="js/theme-chrome.css?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" />
+<style>
+  /* «Пульт КЛа» — всё, что требует реакции клан-лидера за неделю, на одном экране: кто не сдал налог, кто стал реже ходить,
+     кто не ходит вовсе; рядом — свободные деньги казны, открытые заявки «Потребностей» и ники, которые надо проверить.
+     Каждая строка ведёт в свой раздел. Ниже — таблица по каждому участнику из последней переписи. Только чтение. */
+  :root{ --warn:#e39b3a; --bad: var(--danger-lit, #d07070); }
+  [hidden]{ display:none !important; }
+  .kd{ max-width:1280px; margin:0 auto; padding:14px 16px 50px; display:flex; flex-direction:column; gap:12px; }
+
+  /* шапка; справа сверху поверх раздела висит плашка профиля оболочки — правый край пустой */
+  .kd-top{ display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; padding-right:260px; min-height:48px; }
+  .kd-title h1{ margin:0; font:700 24px/1.1 'Cinzel', Georgia, serif; letter-spacing:.06em; color:var(--text); }
+  .kd-title small{ display:block; margin-top:3px; color:var(--text-dim); font-size:12px; }
+  .tbtn{ display:inline-flex; align-items:center; gap:7px; border:1px solid var(--border); background:var(--panel); color:var(--text);
+    padding:7px 12px; border-radius:9px; font:500 12.5px/1 "Inter","Segoe UI",system-ui,sans-serif; cursor:pointer; white-space:nowrap;
+    transition:border-color .15s var(--ease), background .15s var(--ease); }
+  .tbtn:hover{ border-color:var(--border-lit); background:color-mix(in srgb, var(--text) 4%, var(--panel)); }
+  .tbtn:disabled{ opacity:.55; cursor:default; }
+  .tbtn svg{ width:15px; height:15px; flex:none; }
+  .tbtn.spin svg{ animation: kdSpin .8s linear infinite; }
+  @keyframes kdSpin{ to{ transform:rotate(360deg); } }
+
+  /* две колонки: слева «Критическое», справа состояние + быстрые действия */
+  .kd-grid{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:stretch; }
+  .kd-right{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .kd-right > .grow{ flex:1; display:flex; flex-direction:column; }
+  .wk{ flex:1; display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+  .wk .card{ display:flex; flex-direction:column; }
+  .wk .card .v{ font-size:24px; }
+  .wk .card .s{ white-space:normal; }
+  .wk .card .go{ margin-top:auto; padding-top:6px; }
+  .wk em.up{ font-style:normal; color:var(--ok); font-weight:600; } .wk em.dn{ font-style:normal; color:var(--bad); font-weight:600; }
+  .kd-cap{ font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-dim); margin:0 0 8px; display:flex; align-items:center; gap:8px; }
+  .kd-cap i{ width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 8px currentColor; }
+
+  /* «Критические вопросы» */
+  .crit{ position:relative; border:1px solid color-mix(in srgb, var(--bad) 55%, var(--border)); border-radius:var(--radius);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--bad) 10%, transparent), transparent 55%), var(--panel);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bad) 10%, transparent), 0 10px 30px -18px color-mix(in srgb, var(--bad) 60%, transparent);
+    padding:12px 12px 6px; }
+  .crit.calm{ border-color:color-mix(in srgb, var(--ok) 45%, var(--border));
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ok) 8%, transparent), transparent 55%), var(--panel); box-shadow:none; }
+  .crit .kd-cap{ color:var(--bad); }
+  .crit.calm .kd-cap{ color:var(--ok); }
+  .crow{ display:grid; grid-template-columns: 34px minmax(0,1fr) auto; gap:4px 12px; align-items:center; padding:10px 8px; border-radius:9px;
+    cursor:pointer; transition: background .15s var(--ease); border-top:1px solid var(--border); }
+  .crow:first-of-type{ border-top:0; }
+  .crow:hover{ background:color-mix(in srgb, var(--text) 5%, transparent); }
+  .crow:focus-visible{ outline:2px solid var(--focus); outline-offset:-2px; }
+  .crow .ic{ width:34px; height:34px; border-radius:9px; display:grid; place-items:center; --c: var(--bad);
+    color:var(--c); background:color-mix(in srgb, var(--c) 13%, transparent); border:1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+  .crow .ic svg{ width:18px; height:18px; }
+  .crow .tx b{ display:block; font-size:14px; font-weight:650; color:var(--text); }
+  .crow .tx small{ display:block; color:var(--text-dim); font-size:11.5px; margin-top:2px; }
+  .crow .num{ text-align:right; line-height:1; white-space:nowrap; }
+  .crow .num b{ font-size:30px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--c, var(--bad)); }
+  .crow .num small{ display:block; font-size:11px; color:var(--text-dim); margin-top:3px; }
+  .crow .num .sec{ color:var(--warn); font-weight:700; }
+  .crow.zero .num b{ color:var(--ok); }
+  .crow.zero .ic{ --c: var(--ok); }
+  .crow.warn .ic, .crow.warn .num b{ --c: var(--warn); }
+  .chips{ grid-column: 2 / -1; display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+  .chip{ font-size:11.5px; padding:3px 7px; border-radius:6px; border:1px solid var(--border-lit); color:var(--text); background:color-mix(in srgb, var(--text) 3%, transparent);
+    cursor:pointer; white-space:nowrap; font-family:inherit; }
+  .chip:hover{ border-color:var(--bad); color:var(--bad); }
+  .chip em{ font-style:normal; color:var(--text-dim); margin-left:4px; font-variant-numeric:tabular-nums; }
+  .chip.more{ color:var(--text-dim); border-style:dashed; }
+
+  /* «Текущее состояние» */
+  .state{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; }
+  .card{ position:relative; overflow:hidden; border:1px solid var(--border); border-radius:var(--radius); padding:11px 12px 12px; cursor:pointer; min-width:0;
+    background: linear-gradient(170deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%), color-mix(in srgb, var(--panel) 92%, transparent);
+    transition: border-color .15s var(--ease), transform .15s var(--ease), box-shadow .15s var(--ease); }
+  .card:hover{ border-color:var(--border-lit); transform:translateY(-1px); box-shadow:0 8px 24px -16px color-mix(in srgb, var(--gold) 70%, transparent); }
+  .card:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .card .hd{ display:flex; align-items:center; gap:7px; color:var(--text-dim); font-size:11.5px; line-height:1.25; min-height:29px; }
+  .card .hd svg{ width:17px; height:17px; flex:none; color:var(--gold); }
+  .card .v{ margin-top:6px; font-size:26px; font-weight:800; letter-spacing:-.02em; line-height:1.05; font-variant-numeric:tabular-nums; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .card .v.bad{ color:var(--warn); }
+  .card .v.ok{ color:var(--ok); }
+  .card .s{ margin-top:3px; font-size:11.5px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .card .s b{ color:var(--text); font-weight:600; }
+  .card.off{ cursor:default; opacity:.6; }
+  .card.off:hover{ transform:none; box-shadow:none; border-color:var(--border); }
+
+  /* «Быстрые действия» */
+  .acts{ display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
+  .act{ display:flex; align-items:center; gap:11px; text-align:left; padding:12px 14px; border-radius:var(--radius); cursor:pointer; color:var(--text);
+    border:1px solid var(--border-lit); background: linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), transparent), var(--panel);
+    font:inherit; transition: border-color .15s var(--ease), background .15s var(--ease); }
+  .act:hover{ border-color:var(--gold); }
+  .act svg{ width:22px; height:22px; flex:none; color:var(--gold); }
+  .act b{ display:block; font-size:13.5px; font-weight:650; }
+  .act small{ display:block; font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+  .act.hot{ border-color:color-mix(in srgb, var(--bad) 55%, var(--border)); }
+  .act.hot svg{ color:var(--bad); }
+
+  /* таблица-деталь */
+  .det{ border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); padding:12px; }
+  .det-h{ display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap; margin-bottom:10px; }
+  .det-h h2{ margin:0; font-size:15px; font-weight:650; margin-right:auto; }
+  .det-h h2 small{ font-weight:400; color:var(--text-dim); font-size:12px; margin-left:6px; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:9px; overflow:hidden; }
+  .seg button{ border:0; background:transparent; color:var(--text-dim); padding:6px 10px; font:500 12px/1 "Inter","Segoe UI",system-ui,sans-serif; cursor:pointer; white-space:nowrap; }
+  .seg button + button{ border-left:1px solid var(--border); }
+  .seg button.on{ color:var(--text); background:color-mix(in srgb, var(--gold) 14%, transparent); }
+  .seg button em{ font-style:normal; opacity:.7; margin-left:4px; }
+  .det-h input{ width:170px; padding:6px 10px; font-size:12.5px; }
+  .tw{ overflow-x:auto; }
+  table.kt{ width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .kt th{ position:sticky; top:0; background:var(--panel); text-align:left; font-weight:600; color:var(--text-dim); font-size:11px; letter-spacing:.04em; text-transform:uppercase;
+    padding:7px 8px; border-bottom:1px solid var(--border-lit); cursor:pointer; user-select:none; white-space:nowrap; }
+  .kt th:hover{ color:var(--text); }
+  .kt th.on::after{ content:" ▾"; }
+  .kt th.on.asc::after{ content:" ▴"; }
+  .kt th.r, .kt td.r{ text-align:right; }
+  .kt th.c, .kt td.c{ text-align:center; }
+  .kt td{ padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .kt tbody tr{ cursor:pointer; }
+  .kt tbody tr:hover td{ background:color-mix(in srgb, var(--text) 4%, transparent); }
+  .kt .nk{ font-weight:600; color:var(--text); }
+  .kt .pt{ color:var(--text-dim); max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+  .y{ color:var(--ok); font-weight:700; } .n{ color:var(--bad); font-weight:700; } .na{ color:var(--text-dim); }
+  .dn{ color:var(--bad); font-weight:700; } .up{ color:var(--ok); font-weight:700; } .z{ color:var(--warn); font-weight:700; }
+  .tag{ display:inline-block; font-size:10.5px; padding:1px 6px; border-radius:5px; margin-left:6px; border:1px solid var(--border-lit); color:var(--text-dim); font-weight:500; }
+  .det-empty{ padding:22px; text-align:center; color:var(--text-dim); }
+
+  /* окно с текстом (напоминание / отчёт) */
+  .md-back{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .md-back.show{ display:flex; }
+  .md{ width:min(560px, 100%); max-height:calc(100vh - 32px); overflow:auto; background:var(--panel); border:1px solid var(--border-lit); border-radius:12px; padding:14px 16px 16px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .md-h{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .md-h h3{ margin:0; font-size:16px; flex:1; }
+  .x-btn{ border:0; background:transparent; color:var(--text-dim); cursor:pointer; font-size:20px; line-height:1; padding:4px 7px; border-radius:6px; }
+  .x-btn:hover{ color:var(--text); }
+  .md .opts{ display:flex; flex-wrap:wrap; gap:6px 14px; margin:2px 0 10px; font-size:12.5px; color:var(--text-dim); }
+  .md .opts label{ display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .md textarea{ width:100%; min-height:220px; resize:vertical; font:12.5px/1.45 ui-monospace, Consolas, monospace; box-sizing:border-box; }
+  .md .foot{ display:flex; gap:8px; justify-content:flex-end; margin-top:10px; flex-wrap:wrap; }
+  .tbtn.pri{ border-color:var(--gold); color:var(--gold); }
+  .tbtn.done{ border-color:var(--ok); color:var(--ok); }
+
+  .err{ color:var(--bad); font-size:12.5px; }
+  .lk{ max-width:420px; margin:12vh auto; text-align:center; padding:30px 24px; border:1px solid var(--border); border-radius:14px; background:var(--panel); }
+  .lk h2{ font:700 19px/1.2 'Cinzel', Georgia, serif; letter-spacing:.04em; margin:10px 0 6px; }
+  .lk p{ color:var(--text-dim); font-size:13.5px; line-height:1.5; margin:0; }
+  .skel{ color:transparent !important; background:linear-gradient(90deg, var(--border) 25%, var(--border-lit) 50%, var(--border) 75%); background-size:200% 100%;
+    animation: kdSk 1.2s linear infinite; border-radius:6px; }
+  @keyframes kdSk{ to{ background-position:-200% 0; } }
+
+  /* подсказки «куда ведёт клик» и вводная строка */
+  .kd-intro{ margin:-4px 0 0; color:var(--text-dim); font-size:12.5px; line-height:1.45; }
+  .kd-intro b{ color:var(--text); font-weight:600; }
+  .go{ font-size:11px; font-weight:500; color:var(--text-dim); opacity:.65; white-space:nowrap; transition:opacity .15s, color .15s; }
+  .crow .tx b .go{ margin-left:8px; }
+  .crow:hover .go, .card:hover .go, .pn:hover .pn-h .go{ opacity:1; color:var(--gold); }
+  .card .go{ display:block; margin-top:6px; }
+  .kd-cap .cnt{ margin-left:auto; letter-spacing:.04em; text-transform:none; font-weight:600; font-size:11.5px; }
+
+  /* «Буст клана» и «Лидерборд» */
+  .kd-pair{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  .pn{ border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px 14px; cursor:pointer; min-width:0;
+    background: linear-gradient(170deg, color-mix(in srgb, var(--gold) 6%, transparent), transparent 55%), var(--panel);
+    transition: border-color .15s var(--ease); }
+  .pn:hover{ border-color:var(--border-lit); }
+  .pn:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .pn-h{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .pn-h .kd-cap{ margin:0; color:var(--gold); }
+  .pn-h .go{ margin-left:auto; }
+  .pn .big{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .pn .big b{ font-size:30px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1; }
+  .pn .big span{ color:var(--text-dim); font-size:12.5px; }
+  .pn .muted{ color:var(--text-dim); font-size:12.5px; }
+  .bar{ display:flex; height:12px; border-radius:6px; overflow:hidden; margin:10px 0 6px; background:var(--border); }
+  .bar i{ display:block; height:100%; min-width:0; }
+  .lg{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11.5px; color:var(--text-dim); }
+  .lg span{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; border-radius:5px; padding:1px 3px; }
+  .lg span:hover{ color:var(--text); background:color-mix(in srgb, var(--text) 6%, transparent); }
+  .lg i{ width:9px; height:9px; border-radius:3px; display:inline-block; }
+  .lg b{ color:var(--text); font-weight:650; font-variant-numeric:tabular-nums; }
+  .miss{ margin-top:10px; font-size:12px; }
+  .miss p{ margin:0 0 4px; color:var(--text-dim); }
+  .miss div{ display:flex; justify-content:space-between; gap:10px; padding:3px 0; border-top:1px solid var(--border); }
+  .miss div span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .miss div em{ font-style:normal; color:var(--warn); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .lbk{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:8px; }
+  .lbk div{ border:1px solid var(--border); border-radius:9px; padding:7px 9px; min-width:0; }
+  .lbk small{ display:block; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); }
+  .lbk b{ display:block; font-size:19px; font-weight:800; margin-top:3px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lbk em{ display:block; font-style:normal; font-size:11px; margin-top:1px; color:var(--text-dim); }
+  .lbk em.up{ color:var(--ok); } .lbk em.dn{ color:var(--bad); }
+  .tops{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; margin-top:10px; }
+  .tops p{ margin:0 0 4px; font-size:11.5px; color:var(--text-dim); }
+  .tops button{ display:flex; width:100%; align-items:center; gap:6px; border:0; background:none; color:var(--text); padding:4px; border-radius:6px; cursor:pointer; font:inherit; font-size:12.5px; text-align:left; }
+  .tops button:hover{ background:color-mix(in srgb, var(--text) 6%, transparent); }
+  .tops button span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tops button em{ font-style:normal; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .det-hint{ margin:-4px 0 8px; font-size:11.5px; color:var(--text-dim); }
+  .bp{ font-weight:700; } .bp.hi{ color:var(--ok); } .bp.mid{ color:var(--gold); } .bp.lo{ color:var(--warn); }
+
+  @media (max-width: 1100px){
+    .kd-grid, .kd-pair{ grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 760px){
+    .kd{ padding:12px 12px 40px; }
+    .kd-top{ padding-right:0; padding-top:44px; }  /* на узком экране плашка профиля над заголовком */
+    .state{ grid-template-columns: minmax(0,1fr); gap:8px; }
+    .acts{ grid-template-columns: minmax(0,1fr); }
+    .wk{ grid-template-columns: minmax(0,1fr); }
+    .tops{ grid-template-columns: minmax(0,1fr); }
+    .crow .num b{ font-size:24px; }
+    .det-h input{ width:100%; }
+    .kt .pt{ max-width:110px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="kd" id="wrap" style="display:none;">
+  <div class="kd-top">
+    <div class="kd-title">
+      <h1 data-i18n="section.kl_desk">Пульт КЛа</h1>
+      <small id="kdDate"></small>
+    </div>
+    <button class="tbtn" id="refreshBtn" type="button" title="Заново загрузить все данные, без кэша">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+      <span>Обновить данные</span>
+    </button>
+    <span class="err" id="kdErr"></span>
+  </div>
+  <p class="kd-intro">Сводка клана на сегодня: <b>сверху — то, что требует твоего внимания</b>, ниже — состояние клана, буст и лидерборд.
+    Нажми на строку или карточку — откроется нужный раздел; нажми на ник — его личный кабинет.</p>
+
+  <div class="kd-grid">
+    <section class="crit" id="crit">
+      <p class="kd-cap"><i></i>Требует внимания<span class="cnt" id="critCnt"></span></p>
+
+      <div class="crow" id="rowTax" tabindex="0" role="link">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="10" cy="7" rx="6" ry="2.6"/><path d="M4 7v4c0 1.4 2.7 2.6 6 2.6M4 11v4c0 1.4 2.7 2.6 6 2.6"/><path d="M15.5 14.5l5 5M20.5 14.5l-5 5"/></svg></div>
+        <div class="tx"><b>Не сдали налог<span class="go">→ Налоги</span></b><small id="taxSub">…</small></div>
+        <div class="num"><b id="taxNum" class="skel">00</b><small id="taxNumSub">&nbsp;</small></div>
+        <div class="chips" id="taxChips"></div>
+      </div>
+
+      <div class="crow" id="rowFall" tabindex="0" role="link">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6.5 6.5 4-4L21 16"/><path d="M21 10v6h-6"/></svg></div>
+        <div class="tx"><b>Стали ходить реже<span class="go">→ Динамика</span></b><small id="fallSub">…</small></div>
+        <div class="num"><b id="fallNum" class="skel">00</b><small>чел.</small></div>
+        <div class="chips" id="fallChips"></div>
+      </div>
+
+      <div class="crow warn" id="rowIdle" tabindex="0" role="link">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c0-3.6 2.9-6.2 6.5-6.2 1.2 0 2.3.3 3.2.8"/><path d="M16.5 15.5h4l-4 4.5h4"/></svg></div>
+        <div class="tx"><b>Не ходят совсем<span class="go">→ список ниже</span></b><small id="idleSub">…</small></div>
+        <div class="num"><b id="idleNum" class="skel">00</b><small>чел.</small></div>
+        <div class="chips" id="idleChips"></div>
+      </div>
+    </section>
+
+    <div class="kd-right">
+      <section>
+        <p class="kd-cap" style="color:var(--gold)"><i></i>Текущее состояние клана</p>
+        <div class="state">
+          <div class="card" id="cardTreasury" tabindex="0" role="link">
+            <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1.6 3.2h-2.8z"/><path d="M10.6 7.2C6.5 9 4.5 12.3 4.5 15.4c0 3 2.6 4.6 7.5 4.6s7.5-1.6 7.5-4.6c0-3.1-2-6.4-6.1-8.2"/><path d="M12 11v6M10.2 12.5c0-.9.8-1.4 1.8-1.4s1.8.5 1.8 1.3c0 1.8-3.6 1-3.6 2.8 0 .8.8 1.3 1.8 1.3s1.8-.5 1.8-1.4"/></svg>Свободно в казне</div>
+            <div class="v skel" id="trV">0000</div>
+            <div class="s" id="trS">&nbsp;</div>
+            <span class="go">→ Открыть казну</span>
+          </div>
+          <div class="card" id="cardNeeds" tabindex="0" role="link">
+            <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L12 4l8.5 4.5v7L12 20l-8.5-4.5z"/><path d="M3.5 8.5L12 13l8.5-4.5M12 13v7"/></svg>Ищем людей в пати</div>
+            <div class="v skel" id="ndV">00</div>
+            <div class="s" id="ndS">&nbsp;</div>
+            <span class="go">→ Открыть «Потребности»</span>
+          </div>
+          <div class="card" id="cardNicks" tabindex="0" role="link">
+            <div class="hd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Ники надо проверить</div>
+            <div class="v skel" id="nkV">00</div>
+            <div class="s" id="nkS">&nbsp;</div>
+            <span class="go">→ Проверить ники</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="kd-cap" style="color:var(--gold)"><i></i>Быстрые действия</p>
+        <div class="acts">
+          <button class="act hot" id="actRemind" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 1112 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19.5a2 2 0 004 0"/></svg>
+            <span><b id="actRemindT">Напоминание должникам</b><small>Текст для Telegram / чата клана</small></span>
+          </button>
+          <button class="act" id="actReport" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+            <span><b>Отчёт по активу за неделю</b><small>Текст для чата + таблица CSV</small></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="grow">
+        <p class="kd-cap" style="color:var(--gold)"><i></i>Неделя клана</p>
+        <div class="wk">
+          <div class="card" id="wkClan" tabindex="0" role="link">
+            <div class="hd">Состав клана</div>
+            <div class="v" id="wkClanV">—</div>
+            <div class="s" id="wkClanS">&nbsp;</div>
+            <span class="go">→ Перепись клана</span>
+          </div>
+          <div class="card" id="wkEv" tabindex="0" role="link">
+            <div class="hd" id="wkEvH">Мероприятий за прошлую неделю</div>
+            <div class="v" id="wkEvV">—</div>
+            <div class="s" id="wkEvS">&nbsp;</div>
+            <span class="go">→ Журнал посещаемости</span>
+          </div>
+          <div class="card" id="wkPpl" tabindex="0" role="link">
+            <div class="hd" id="wkPplH">Пришло людей за прошлую неделю</div>
+            <div class="v" id="wkPplV">—</div>
+            <div class="s" id="wkPplS">&nbsp;</div>
+            <span class="go">→ Динамика</span>
+          </div>
+          <div class="card" id="wkNow" tabindex="0" role="link">
+            <div class="hd">Эта неделя пока</div>
+            <div class="v" id="wkNowV">—</div>
+            <div class="s" id="wkNowS">&nbsp;</div>
+            <span class="go">→ Журнал посещаемости</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="kd-pair">
+    <section class="pn" id="pBoost" tabindex="0" role="link">
+      <div class="pn-h"><p class="kd-cap"><i></i>Буст клана</p><span class="go">→ Проверка буста</span></div>
+      <div id="bBody"><div class="muted">Загрузка…</div></div>
+    </section>
+    <section class="pn" id="pLb" tabindex="0" role="link">
+      <div class="pn-h"><p class="kd-cap"><i></i>Лидерборд · 4 недели</p><span class="go">→ Лидерборд</span></div>
+      <div id="lBody"><div class="muted">Загрузка…</div></div>
+    </section>
+  </div>
+
+  <section class="det">
+    <div class="det-h">
+      <h2>Участники<small id="detSub"></small></h2>
+      <div class="seg" id="detSeg">
+        <button type="button" data-f="all" class="on">Все<em id="cAll"></em></button>
+        <button type="button" data-f="debt">Должники<em id="cDebt"></em></button>
+        <button type="button" data-f="fall">Просели<em id="cFall"></em></button>
+        <button type="button" data-f="idle">Не ходят<em id="cIdle"></em></button>
+        <button type="button" data-f="noBoost">Без буста<em id="cNoBoost"></em></button>
+      </div>
+      <input type="search" id="detSearch" placeholder="Найти по нику или пати" />
+    </div>
+    <p class="det-hint">Все, кто есть в последней переписи. Нажми на ник — откроется кабинет игрока; на заголовок столбца — сортировка.</p>
+    <div class="tw">
+      <table class="kt">
+        <thead><tr id="detHead">
+          <th data-s="nick">Ник</th>
+          <th data-s="party">Пати</th>
+          <th class="c" data-s="taxPrev" id="thTaxPrev">Налог прошл.</th>
+          <th class="c" data-s="taxCur" id="thTaxCur">Налог эта</th>
+          <th class="r" data-s="now" title="На скольких мероприятиях был за последние 4 недели">Был, 4 нед.</th>
+          <th class="r" data-s="before" title="На скольких мероприятиях был за 4 недели до этого">4 нед. до</th>
+          <th class="r on" data-s="d" title="Последние 4 недели минус 4 недели до. Минус — стал ходить реже">Разница</th>
+          <th class="r" data-s="boost" id="thBoost" title="Процент буста из «Проверки буста»">Буст</th>
+          <th class="r" data-s="kills" title="Килы за последние 4 недели">Килы</th>
+          <th class="r" data-s="last">Был последний раз</th>
+        </tr></thead>
+        <tbody id="detBody"></tbody>
+      </table>
+    </div>
+    <div class="det-empty" id="detEmpty" hidden>Никого не нашли</div>
+  </section>
+</div>
+
+<div class="md-back" id="mdBack">
+  <div class="md" role="dialog" aria-labelledby="mdTitle">
+    <div class="md-h"><h3 id="mdTitle"></h3><button class="x-btn" data-close type="button" title="Закрыть">×</button></div>
+    <div class="opts" id="mdOpts"></div>
+    <textarea id="mdText" spellcheck="false"></textarea>
+    <div class="foot">
+      <button class="tbtn" id="mdCsv" type="button" hidden>Скачать таблицу (CSV)</button>
+      <button class="tbtn pri" id="mdCopy" type="button">Скопировать</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/page-keys.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="js/supabase-client.js?v=36"></script>
+<script src="js/i18n.js?v=157"></script>
+<script src="js/tax-flag.js?v=1"></script>
+<script src="js/nick-match.js?v=8"></script>
+<script src="js/nick-tools.js?v=7"></script>
+<script src="js/boost-calc.js?v=1"></script>
+<script>
+(async function(){
+  const session = await L2Cabinet.requireSession();
+  if(!session) return;
+  const profile = await L2Cabinet.getProfile();
+  if(!profile){
+    document.body.innerHTML = '<div class="login-wrap"><div class="card login-card">' +
+      '<h1>' + L2I18n.t("shell.profileNotFoundTitle", "⚠ Профиль не найден") + '</h1>' +
+      '<p class="hint">' + L2I18n.t("common.contactLeader", "Обратитесь к клан-лидеру.") + '</p></div></div>';
+    return;
+  }
+  const $ = (id) => document.getElementById(id);
+  const roleKey = (profile.roles && profile.roles.key) || "";
+  if(roleKey !== "glavadmin"){
+    document.body.innerHTML = '<div class="lk" id="wrap"><div style="font-size:38px">🔒</div><h2>Раздел недоступен</h2><p>«Пульт КЛа» открыт только для роли «Клан-лидер».</p></div>';
+    return;
+  }
+  const db = L2Cabinet.client;
+  const clanId = profile.clan_id;
+  try { await L2Nick.init(db, clanId); } catch(e){ console.error(e); }
+  try { await L2Taxes.init(db, clanId); } catch(e){ console.error(e); }
+  $("wrap").style.display = "";
+
+  // ---------- мелочи ----------
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const isoDate = (d) => d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  function mondayOf(d){ const x = new Date(d); const day = x.getDay(); x.setDate(x.getDate() + (day === 0 ? -6 : 1 - day)); x.setHours(0,0,0,0); return x; }
+  const dm = (iso) => { const d = new Date(iso + "T00:00:00"); return pad2(d.getDate()) + "." + pad2(d.getMonth()+1); };
+  const weekRange = (iso) => dm(iso) + "–" + dm(isoDate(addDays(new Date(iso + "T00:00:00"), 6)));
+  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c); };
+  const chel = (n) => n + " " + plural(n, "человек", "человека", "человек");
+  const group = (n) => String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  function short(n){
+    const a = Math.abs(n), s = n < 0 ? "−" : "";
+    const f = v => String(Math.round(v * 100) / 100).replace(".", ",");
+    if(a >= 1e9) return s + f(a / 1e9) + "ккк";
+    if(a >= 1e6) return s + f(a / 1e6) + "кк";
+    if(a >= 1e3) return s + f(a / 1e3) + "к";
+    return s + a;
+  }
+  const key = (n) => (window.L2Nick && L2Nick.ready()) ? L2Nick.key(n) : String(n || "").toLowerCase();
+  const go = (sec, extra) => { try { if(window.top && window.top.L2Nav) window.top.L2Nav.openSection(sec, extra); } catch(e){ console.error(e); } };
+  const openNick = (nick) => go("my_cabinet", { nick, from: "kl_desk" });
+  const clickable = (el, fn) => {
+    el.addEventListener("click", (e) => { if(e.target.closest(".chip")) return; fn(); });
+    el.addEventListener("keydown", (e) => { if((e.key === "Enter" || e.key === " ") && e.target === el){ e.preventDefault(); fn(); } });
+  };
+  const today = new Date();
+  $("kdDate").textContent = today.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  // ---------- состояние ----------
+  const WEEKS = 9; // 8 полных недель + текущая: «последние 4» против «4 до них», как в «Динамике»
+  let S = null; // всё посчитанное — для таблицы и текстов
+
+  async function loadAll(force){
+    $("kdErr").textContent = "";
+    if(force){
+      try { L2Cabinet.invalidateSummaries && L2Cabinet.invalidateSummaries(); } catch(e){}
+      try { L2Taxes.invalidate(clanId); } catch(e){}
+      try { if(L2Nick.invalidate) L2Nick.invalidate(clanId); await L2Nick.init(db, clanId); } catch(e){ console.error(e); }
+    }
+    const thisMon = mondayOf(today);
+    const weeks = Array.from({ length: WEEKS }, (_, i) => isoDate(addDays(thisMon, (i - (WEEKS - 1)) * 7)));
+    const curW = weeks[WEEKS - 1], prevW = weeks[WEEKS - 2];
+    const taxesOn = L2Taxes.enabled();
+
+    const [census, pays, evs, members, needs, groups, tAccess, bSec, bItems, bVals, bMin] = await Promise.all([
+      L2Cabinet.selectAll(() => db.from("census_entries").select("nickname, week_start").order("id")),
+      taxesOn ? L2Cabinet.selectAll(() => db.from("tax_payments").select("nickname, week_start").in("week_start", [prevW, curW]).order("id")) : Promise.resolve({ data: [] }),
+      db.from("attendance_events").select("id, week_start, event_date").gte("week_start", weeks[0]),
+      db.from("clan_group_members").select("nickname, clan_groups(name, hidden)"),
+      db.from("party_needs").select("id, group_id, qty"),
+      db.from("clan_groups").select("id, name"),
+      (L2Cabinet.ownerView && L2Cabinet.ownerView()) ? Promise.resolve({ data: null }) : db.rpc("treasury_my_access").then(r => r, () => ({ data: null })),
+      // буст — тот же расчёт, что в «Проверке буста» и ДКП (js/boost-calc.js)
+      db.from("boost_sections").select("id, name, sort_order"),
+      db.from("boost_items").select(L2Boost.ITEM_FIELDS),
+      L2Cabinet.selectAll(() => db.from("boost_member_values").select("nickname, item_id, enabled").eq("enabled", true).order("nickname").order("item_id")),
+      db.from("loot_split_settings").select("min_boost_percent").eq("clan_id", clanId).maybeSingle(),
+    ]);
+    if(census.error) throw census.error;
+    if(evs.error) throw evs.error;
+    const evList = evs.data || [];
+    const evIds = evList.map(e => e.id);
+    const [ent, st] = evList.length ? await Promise.all([
+      L2Cabinet.selectAllIn((part) => db.from("attendance_entries").select("event_id, nickname").in("event_id", part).order("id"), evIds),
+      L2Cabinet.selectAllIn((part) => db.from("event_stats").select("event_id, nickname, kills, deaths, pvp_damage, removed").in("event_id", part).order("id"), evIds),
+    ]) : [{ data: [] }, { data: [] }];
+    if(ent.error) throw ent.error;
+    if(st.error) console.error(st.error);
+
+    // --- перепись: кто сейчас в клане (последняя перепись) и с какой недели
+    const cRows = census.data || [];
+    let latest = null; cRows.forEach(r => { if(!latest || r.week_start > latest) latest = r.week_start; });
+    const roster = new Map(), firstSeen = new Map();
+    cRows.forEach(r => {
+      const k = key(r.nickname);
+      if(!firstSeen.has(k) || r.week_start < firstSeen.get(k)) firstSeen.set(k, r.week_start);
+      if(r.week_start === latest && !roster.has(k)) roster.set(k, r.nickname);
+    });
+
+    // --- кто пришёл / ушёл: последняя перепись против предыдущей
+    const cDates = [...new Set(cRows.map(r => r.week_start))].sort();
+    const prevCensus = cDates.length > 1 ? cDates[cDates.length - 2] : null;
+    const prevSet = new Map();
+    if(prevCensus) cRows.forEach(r => { if(r.week_start === prevCensus){ const k = key(r.nickname); if(!prevSet.has(k)) prevSet.set(k, r.nickname); } });
+    const joined = prevCensus ? [...roster].filter(([k]) => !prevSet.has(k)).map(([, n]) => n) : [];
+    const left = prevCensus ? [...prevSet].filter(([k]) => !roster.has(k)).map(([, n]) => n) : [];
+
+    // --- пати
+    const partyOf = new Map();
+    (members.data || []).forEach(m => {
+      // скрытая пати тоже показывается — с пометкой «(скрыта)»
+      const k = key(m.nickname), g = m.clan_groups || {};
+      const nm = g.name ? g.name + (g.hidden ? " (скрыта)" : "") : "";
+      if(!nm) return;
+      partyOf.set(k, partyOf.has(k) ? partyOf.get(k) + ", " + nm : nm);
+    });
+
+    // --- налог: строка на неделю есть — неделя оплачена (наперёд/долг тоже кладутся строкой в свою неделю)
+    const paidCur = new Set(), paidPrev = new Set();
+    (pays.data || []).forEach(p => (p.week_start === curW ? paidCur : paidPrev).add(key(p.nickname)));
+
+    // --- посещаемость по неделям
+    const wIdx = new Map(weeks.map((w, i) => [w, i]));
+    const evWeek = new Map(evList.map(e => [e.id, wIdx.get(e.week_start)]));
+    const evDate = new Map(evList.map(e => [e.id, e.event_date]));
+    const evPerWeek = weeks.map(() => 0); evList.forEach(e => { const i = wIdx.get(e.week_start); if(i != null) evPerWeek[i]++; });
+    const perNick = new Map(), lastSeen = new Map(), seen = new Set(), weekPeople = weeks.map(() => new Set());
+    (ent.data || []).forEach(e => {
+      const k = key(e.nickname), pk = k + "|" + e.event_id;
+      if(seen.has(pk)) return; seen.add(pk);
+      const wi = evWeek.get(e.event_id); if(wi == null) return;
+      if(!perNick.has(k)) perNick.set(k, weeks.map(() => 0));
+      perNick.get(k)[wi]++;
+      weekPeople[wi].add(k);
+      const d = evDate.get(e.event_id); if(d && (!lastSeen.has(k) || d > lastSeen.get(k))) lastSeen.set(k, d);
+    });
+    // сравниваем 4 последние ПОЛНЫЕ недели с 4 до них; посещения текущей (неполной) недели добавляем к «сейчас» —
+    // кто уже пришёл на этой неделе, не попадёт в «просели» / «не ходят», а неполная неделя никого туда не загонит
+    const fullIdx = WEEKS - 2;
+    const sum = (arr, a, b) => { let c = 0; for(let i = Math.max(0, a); i <= b; i++) c += arr[i] || 0; return c; };
+    const evNow = sum(evPerWeek, fullIdx - 3, WEEKS - 1);
+    const idleFrom = weeks[fullIdx - 3];
+    // отчёт «за неделю» — по прошлой полной неделе; в воскресенье — уже по текущей
+    const repIdx = today.getDay() === 0 ? WEEKS - 1 : fullIdx;
+
+    const hasOlder = cRows.some(x => x.week_start < latest); // первая перепись клана — «новых» нет
+    // --- буст
+    const boost = L2Boost.create({ sections: bSec.data || [], items: bItems.data || [], values: bVals.data || [], minPercent: bMin.data && bMin.data.min_boost_percent });
+    const boostOn = !bItems.error && boost.ordered().length > 0;
+    // --- бои (event_stats) за те же окна, что посещаемость
+    const nowW = (wi) => wi >= fullIdx - 3, befW = (wi) => wi >= fullIdx - 7 && wi <= fullIdx - 4;
+    const fight = new Map(), clanNow = { kills: 0, deaths: 0, pvp: 0 }, clanBef = { kills: 0, deaths: 0, pvp: 0 };
+    ((st && st.data) || []).forEach(x => {
+      if(x.removed) return;
+      const wi = evWeek.get(x.event_id); if(wi == null) return;
+      const kl = Number(x.kills) || 0, dt = Number(x.deaths) || 0, pv = Number(x.pvp_damage) || 0;
+      if(befW(wi)){ clanBef.kills += kl; clanBef.deaths += dt; clanBef.pvp += pv; return; }
+      if(!nowW(wi)) return;
+      clanNow.kills += kl; clanNow.deaths += dt; clanNow.pvp += pv;
+      const k = key(x.nickname);
+      if(!fight.has(k)) fight.set(k, { nick: x.nickname, kills: 0, deaths: 0, pvp: 0 });
+      const f = fight.get(k); f.kills += kl; f.deaths += dt; f.pvp += pv;
+    });
+    fight.forEach((f, k) => { if(roster.has(k)) f.nick = roster.get(k); });
+
+    const rows = [...roster].map(([k, nick]) => {
+      const arr = perNick.get(k) || [];
+      const now = sum(arr, fullIdx - 3, WEEKS - 1), before = sum(arr, fullIdx - 7, fullIdx - 4);
+      const fs = firstSeen.get(k) || latest;
+      const r = {
+        k, nick, party: partyOf.get(k) || "",
+        taxCur: taxesOn ? paidCur.has(k) : null,
+        // за прошлую неделю спрашиваем только с тех, кто уже был в клане в ту неделю
+        taxPrev: taxesOn ? (fs <= prevW ? paidPrev.has(k) : undefined) : null,
+        now, before, d: now - before, last: lastSeen.get(k) || "",
+        boost: boostOn && boost.anyMarked(nick) ? boost.percent(nick) : null, kills: fight.has(k) ? fight.get(k).kills : 0, isNew: fs === latest && hasOlder, fs,
+      };
+      r.debt = r.taxPrev === false;
+      r.idle = evNow > 0 && now === 0 && fs <= idleFrom; // новички, пришедшие в эти 4 недели, не в счёт
+      r.fall = !r.idle && r.d <= -2 && before >= 2;  // то же правило, что «Просели» в «Динамике»; совсем пропавшие — в «Не ходят»
+      r.noBoost = boostOn && r.boost == null;
+      return r;
+    });
+
+    // --- потребности
+    const gName = new Map((groups.data || []).map(g => [g.id, g.name]));
+    const nd = needs.error ? null : (needs.data || []);
+
+    // --- казна
+    let tr = null;
+    if(tAccess && tAccess.data){
+      let ops = await L2Cabinet.selectAll(() => db.from("treasury_ops").select("kind, amount, currency").order("id"));
+      if(ops.error) ops = await L2Cabinet.selectAll(() => db.from("treasury_ops").select("kind, amount").order("id"));
+      if(!ops.error){
+        tr = { adena: { total: 0, res: 0 }, gold: { total: 0, res: 0 } };
+        (ops.data || []).forEach(o => {
+          const c = tr[o.currency === "gold" ? "gold" : "adena"], a = Number(o.amount) || 0;
+          if(o.kind === "in") c.total += a; else if(o.kind === "out") c.total -= a;
+          else if(o.kind === "freeze") c.res += a; else if(o.kind === "unfreeze") c.res -= a;
+          else if(o.kind === "spend"){ c.total -= a; c.res -= a; }
+        });
+      }
+    }
+
+    S = { joined, left, prevCensus, fullIdx, boost, boostOn, fight, clanNow, clanBef, weeks, curW, prevW, latest, taxesOn, rows, repIdx, evPerWeek, weekPeople, evNow, nd, gName, tr, roster };
+    render();
+    loadNicks(force);
+  }
+
+  // ---------- ники: то же число, что значок «!» у «Админ-панели» (кэш на 6 часов) ----------
+  async function loadNicks(force){
+    const c = L2NickTools.cachedCount(clanId);
+    if(c) showNicks(c.n, c.t);
+    if(!force && c && Date.now() - c.t < 6 * 3600 * 1000) return;
+    try {
+      const res = await L2NickTools.audit(db, clanId);
+      const n = L2NickTools.attentionCount(res, clanId);
+      L2NickTools.setCachedCount(clanId, n);
+      try { if(window.top && window.top.L2Nav && window.top.L2Nav.setNickBadge) window.top.L2Nav.setNickBadge(n); } catch(e){}
+      showNicks(n, Date.now(), res);
+    } catch(e){ console.error(e); if(!c){ $("nkV").classList.remove("skel"); $("nkV").textContent = "—"; $("nkS").textContent = "не удалось проверить"; } }
+  }
+  function showNicks(n, t, res){
+    const v = $("nkV"); v.classList.remove("skel");
+    v.textContent = n; v.className = "v " + (n > 0 ? "bad" : "ok");
+    if(res && res.orphans && res.orphans.length) $("nkS").innerHTML = "напр.: <b>" + esc(res.orphans.slice(0, 3).map(o => o.nick).join(", ")) + "</b>";
+    else $("nkS").textContent = n > 0 ? "нет в переписи или похожие написания" : "все ники сведены ✓";
+  }
+
+  // ---------- отрисовка ----------
+  function chips(el, list, fmt){
+    const MAX = 10;
+    el.innerHTML = list.slice(0, MAX).map(r => '<button type="button" class="chip" data-nick="' + esc(r.nick) + '">' + esc(r.nick) + (fmt ? "<em>" + esc(fmt(r)) + "</em>" : "") + "</button>").join("") +
+      (list.length > MAX ? '<button type="button" class="chip more" data-more="1">ещё ' + (list.length - MAX) + "</button>" : "");
+  }
+  function setRow(id, n){
+    $(id).classList.toggle("zero", n === 0);
+  }
+  function render(){
+    const R = S.rows;
+    const debt = R.filter(r => r.debt), notYet = R.filter(r => r.taxCur === false);
+    const fall = R.filter(r => r.fall).sort((a, b) => a.d - b.d);
+    const idle = R.filter(r => r.idle).sort((a, b) => b.before - a.before || a.nick.localeCompare(b.nick, "ru"));
+
+    // налог
+    if(!S.taxesOn){
+      $("rowTax").hidden = true;
+    } else {
+      $("rowTax").hidden = false;
+      $("taxNum").classList.remove("skel");
+      $("taxNum").textContent = debt.length;
+      $("taxNumSub").innerHTML = "за прошлую · эта: <span class='sec'>" + notYet.length + "</span>";
+      $("taxSub").textContent = (debt.length ? "За прошлую неделю (" + weekRange(S.prevW) + ")." : "За прошлую неделю все сдали.") + " На этой ещё не сдали: " + notYet.length;
+      setRow("rowTax", debt.length);
+      chips($("taxChips"), debt);
+    }
+    // просели
+    $("fallNum").classList.remove("skel"); $("fallNum").textContent = fall.length;
+    $("fallSub").textContent = fall.length ? "За последние 4 недели были на мероприятиях реже, чем за 4 недели до. Цифры: было → стало" : "Никто заметно не просел 👍";
+    setRow("rowFall", fall.length);
+    chips($("fallChips"), fall, r => r.before + "→" + r.now);
+    // не ходят
+    $("idleNum").classList.remove("skel"); $("idleNum").textContent = idle.length;
+    $("idleSub").textContent = S.evNow ? "Есть в переписи, но не были ни на одном из " + S.evNow + " мероприятий за 4 недели" : "За 4 недели не было мероприятий — считать не из чего";
+    setRow("rowIdle", idle.length);
+    chips($("idleChips"), idle, r => r.last ? "был " + dm(r.last) : "");
+    const bad = (S.taxesOn ? debt.length : 0) + fall.length + idle.length;
+    $("crit").classList.toggle("calm", bad === 0);
+    $("critCnt").textContent = bad ? chel(bad) : "всё спокойно ✓";
+    $("actRemindT").textContent = S.taxesOn ? "Напоминание должникам" + (debt.length + notYet.length ? " (" + (debt.length || notYet.length) + ")" : "") : "Напоминание (налоги выключены)";
+    $("actRemind").hidden = !S.taxesOn; // налоги выключены — напоминать не о чем
+    $("actRemind").classList.toggle("hot", S.taxesOn && debt.length > 0);
+
+    // казна
+    const cT = $("cardTreasury");
+    if(!S.tr){
+      cT.classList.add("off"); $("trV").classList.remove("skel"); $("trV").textContent = "—";
+      $("trS").textContent = "нет доступа к казне";
+    } else {
+      cT.classList.remove("off");
+      const a = S.tr.adena, g = S.tr.gold, fa = a.total - a.res, fg = g.total - g.res;
+      $("trV").classList.remove("skel");
+      $("trV").textContent = short(fa); $("trV").title = group(fa) + " адены";
+      $("trV").className = "v" + (fa < 0 ? " bad" : "");
+      $("trS").innerHTML = "адены" + (g.total || g.res ? " · голды: <b>" + esc(short(fg)) + "</b>" : "") + (a.res ? " · в резерве " + esc(short(a.res)) : "");
+    }
+    // потребности
+    $("ndV").classList.remove("skel");
+    if(!S.nd){ $("ndV").textContent = "—"; $("ndS").textContent = "раздел не настроен"; }
+    else {
+      const places = S.nd.reduce((s, x) => s + (Number(x.qty) || 1), 0);
+      const parties = new Set(S.nd.map(x => x.group_id));
+      $("ndV").textContent = S.nd.length;
+      $("ndS").innerHTML = S.nd.length ? "мест: <b>" + places + "</b> · пати: " + esc([...parties].map(id => S.gName.get(id) || "?").slice(0, 3).join(", ")) + (parties.size > 3 ? "…" : "") : "все пати укомплектованы ✓";
+    }
+
+    // таблица
+    $("detSub").textContent = "перепись " + (S.latest ? dm(S.latest) : "—") + " · " + chel(R.length);
+    renderBoost(); renderLb(); renderWeek();
+    $("cNoBoost").textContent = R.filter(r => r.noBoost).length;
+    $("detSeg").querySelector('[data-f="noBoost"]').hidden = !S.boostOn;
+    $("thBoost").hidden = !S.boostOn;
+    $("cAll").textContent = R.length; $("cDebt").textContent = debt.length; $("cFall").textContent = fall.length; $("cIdle").textContent = idle.length;
+    $("detSeg").querySelector('[data-f="debt"]').hidden = !S.taxesOn;
+    $("thTaxPrev").hidden = $("thTaxCur").hidden = !S.taxesOn;
+    $("thTaxPrev").textContent = "Налог " + dm(S.prevW); $("thTaxCur").textContent = "Налог " + dm(S.curW);
+    renderTable();
+  }
+
+  const BUCKETS = [
+    { id: "b80", label: "80–100%", color: "var(--ok)", test: (p) => p >= 80 },
+    { id: "b50", label: "50–79%", color: "var(--gold)", test: (p) => p >= 50 && p < 80 },
+    { id: "b1", label: "меньше 50%", color: "var(--warn)", test: (p) => p < 50 },
+  ];
+  const bcls = (p) => p >= 80 ? "hi" : p >= 50 ? "mid" : "lo";
+  const pct = (p) => Math.round(p) + "%";
+  function renderBoost(){
+    const el = $("bBody");
+    if(!S.boostOn){ el.innerHTML = '<div class="muted">Буст ещё не настроен — пункты задаются в «Проверке буста» → «Конструктор буста».</div>'; return; }
+    const R = S.rows, checked = R.filter(r => r.boost != null), none = R.length - checked.length;
+    if(!checked.length){ el.innerHTML = '<div class="big"><b>—</b><span>буст пока не отмечен ни у кого из ' + R.length + ' человек в клане</span></div><p class="muted" style="margin:8px 0 0">Отмечается в «Проверке буста»: открой участника и поставь галочки у того, что у него есть. Здесь появится средний буст и чего не хватает клану.</p>'; return; }
+    const avg = checked.reduce((a, r) => a + r.boost, 0) / checked.length;
+    const segs = BUCKETS.map(b => ({ ...b, n: checked.filter(r => b.test(r.boost)).length }));
+    const w = (n) => (R.length ? n / R.length * 100 : 0) + "%";
+    const bar = segs.map(b => b.n ? '<i style="width:' + w(b.n) + ";background:" + b.color + '" title="' + esc(b.label) + ": " + b.n + '"></i>' : "").join("") +
+      (none ? '<i style="width:' + w(none) + ';background:var(--border-lit)" title="не отмечен: ' + none + '"></i>' : "");
+    // чего чаще всего не хватает — среди тех, у кого буст вообще отмечен
+    const miss = S.boost.ordered().filter(i => i.weight > 0).map(i => ({ name: i.name, n: checked.filter(r => !S.boost.has(r.nick, i.id)).length }))
+      .filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+    el.innerHTML =
+      '<div class="big"><b class="bp ' + (checked.length ? bcls(avg) : "") + '">' + (checked.length ? pct(avg) : "—") + "</b><span>средний буст · отмечен у " + checked.length + " из " + R.length + "</span></div>" +
+      '<div class="bar">' + bar + "</div>" +
+      '<div class="lg">' + segs.map(b => '<span data-bb="' + b.id + '" title="Показать их в таблице ниже"><i style="background:' + b.color + '"></i>' + b.label + " <b>" + b.n + "</b></span>").join("") +
+        '<span data-bb="none" title="Показать их в таблице ниже"><i style="background:var(--border-lit)"></i>ничего не отмечено <b>' + none + "</b></span></div>" +
+      (miss.length ? '<div class="miss"><p>Чаще всего не хватает:</p>' + miss.map(m => "<div><span>" + esc(m.name) + "</span><em>нет у " + m.n + " из " + checked.length + "</em></div>").join("") + "</div>" : "");
+  }
+  function renderWeek(){
+    const R = S.rows, fi = S.fullIdx, cur = S.weeks.length - 1;
+    const delta = (a, b) => { if(!b) return ""; const p = Math.round((a - b) / b * 100); return p ? ' <em class="' + (p > 0 ? "up" : "dn") + '">' + (p > 0 ? "▲" : "▼") + Math.abs(p) + "%</em>" : " · без изменений"; };
+    const names = (arr) => arr.slice(0, 4).join(", ") + (arr.length > 4 ? " и ещё " + (arr.length - 4) : "");
+    // состав
+    $("wkClanV").textContent = R.length;
+    $("wkClanS").innerHTML = !S.prevCensus ? "перепись " + (S.latest ? dm(S.latest) : "—")
+      : '<em class="up">+' + S.joined.length + "</em> пришли · " + '<em class="dn">−' + S.left.length + "</em> ушли <span title=\"сравнение двух последних переписей\">(" + dm(S.prevCensus) + " → " + dm(S.latest) + ")</span>";
+    $("wkClan").title = (S.joined.length ? "Пришли: " + S.joined.join(", ") + "\n" : "") + (S.left.length ? "Ушли: " + S.left.join(", ") : "");
+    // прошлая полная неделя
+    const ev = S.evPerWeek[fi], evB = S.evPerWeek[fi - 1] || 0, pp = S.weekPeople[fi].size, ppB = fi > 0 ? S.weekPeople[fi - 1].size : 0;
+    $("wkEvH").textContent = "Мероприятий за " + weekRange(S.weeks[fi]);
+    $("wkEvV").textContent = ev;
+    $("wkEvS").innerHTML = "неделей раньше: " + evB + delta(ev, evB);
+    $("wkPplH").textContent = "Пришло людей за " + weekRange(S.weeks[fi]);
+    $("wkPplV").textContent = pp;
+    $("wkPplS").innerHTML = (R.length ? Math.round(pp / R.length * 100) + "% клана · " : "") + "неделей раньше: " + ppB + delta(pp, ppB);
+    // текущая неделя
+    const evN = S.evPerWeek[cur], ppN = S.weekPeople[cur].size;
+    $("wkNowV").textContent = !evN ? "—" : ppN ? evN + " · " + ppN + " чел." : evN;
+    $("wkNowS").textContent = (!evN ? "мероприятий ещё не было" : ppN ? "мероприятий · разных людей на них" : plural(evN, "мероприятие", "мероприятия", "мероприятий") + ", посещаемость ещё не отмечена") + " (" + weekRange(S.curW) + ")";
+  }
+  function renderLb(){
+    const el = $("lBody"), F = [...S.fight.values()];
+    if(!F.length){ el.innerHTML = '<div class="muted">За 4 недели нет боевой статистики — она появляется из «Отчётов по мероприятиям».</div>'; return; }
+    const kd = (o) => o.deaths ? o.kills / o.deaths : o.kills;
+    const dl = (a, b) => { if(!b) return ""; const p = Math.round((a - b) / b * 100); return p ? '<em class="' + (p > 0 ? "up" : "dn") + '">' + (p > 0 ? "▲ " : "▼ ") + Math.abs(p) + "% к 4 нед. до</em>" : "<em>как 4 нед. до</em>"; };
+    const N = S.clanNow, B = S.clanBef, medal = ["🥇", "🥈", "🥉"];
+    const top = (f, fmt) => F.filter(x => x[f] > 0).sort((a, b) => b[f] - a[f]).slice(0, 3)
+      .map((x, i) => '<button type="button" data-nick="' + esc(x.nick) + '">' + medal[i] + "<span>" + esc(x.nick) + "</span><em>" + fmt(x[f]) + "</em></button>").join("") || '<div class="muted">—</div>';
+    el.innerHTML =
+      '<div class="lbk"><div><small>Килы клана</small><b>' + group(N.kills) + "</b>" + dl(N.kills, B.kills) + "</div>" +
+        "<div><small>K:D клана</small><b>" + kd(N).toFixed(2) + "</b>" + (B.kills || B.deaths ? "<em>было " + kd(B).toFixed(2) + "</em>" : "") + "</div>" +
+        "<div><small>PvP урон</small><b>" + short(N.pvp) + "</b>" + dl(N.pvp, B.pvp) + "</div></div>" +
+      '<div class="tops"><div><p>Больше всех килов</p>' + top("kills", group) + "</div><div><p>Больше всех PvP урона</p>" + top("pvp", short) + "</div></div>";
+  }
+
+  let filt = "all", sortBy = "d", asc = true;
+  function renderTable(){
+    if(!S) return;
+    const q = $("detSearch").value.trim().toLowerCase();
+    const bk = BUCKETS.find(b => b.id === filt);
+    let list = S.rows.filter(r => (filt === "all" || (bk ? r.boost != null && bk.test(r.boost) : r[filt])) && (!q || r.nick.toLowerCase().includes(q) || r.party.toLowerCase().includes(q)));
+    const val = (r) => {
+      if(sortBy === "nick" || sortBy === "party") return r[sortBy].toLowerCase();
+      if(sortBy === "taxCur" || sortBy === "taxPrev") return r[sortBy] === true ? 2 : r[sortBy] === false ? 0 : 1;
+      if(sortBy === "last") return r.last || "";
+      if(sortBy === "boost") return r.boost == null ? -1 : r.boost;
+      return r[sortBy];
+    };
+    list.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "string" ? x.localeCompare(y, "ru") : x - y; return (asc ? c : -c) || a.nick.localeCompare(b.nick, "ru"); });
+    document.querySelectorAll("#detHead th").forEach(th => { th.classList.toggle("on", th.dataset.s === sortBy); th.classList.toggle("asc", th.dataset.s === sortBy && asc); });
+    const tx = (v) => v === true ? '<span class="y">✓</span>' : v === false ? '<span class="n">✗</span>' : '<span class="na" title="ещё не был в клане">—</span>';
+    $("detBody").innerHTML = list.map(r =>
+      '<tr data-nick="' + esc(r.nick) + '"><td class="nk">' + esc(r.nick) + (r.isNew ? '<span class="tag">новый</span>' : "") + "</td>" +
+      '<td class="pt" title="' + esc(r.party) + '">' + (esc(r.party) || '<span class="na">—</span>') + "</td>" +
+      (S.taxesOn ? '<td class="c">' + tx(r.taxPrev) + '</td><td class="c">' + tx(r.taxCur) + "</td>" : "") +
+      '<td class="r' + (r.idle ? " z" : "") + '">' + r.now + '</td><td class="r">' + r.before + "</td>" +
+      '<td class="r ' + (r.fall ? "dn" : r.d >= 2 ? "up" : "na") + '">' + (r.d > 0 ? "+" : r.d < 0 ? "−" : "") + Math.abs(r.d) + "</td>" +
+      (S.boostOn ? '<td class="r">' + (r.boost == null ? '<span class="na" title="в «Проверке буста» ничего не отмечено">—</span>' : '<span class="bp ' + bcls(r.boost) + '">' + pct(r.boost) + "</span>") + "</td>" : "") +
+      '<td class="r">' + (r.kills ? group(r.kills) : '<span class="na">0</span>') + "</td>" +
+      '<td class="r">' + (r.last ? dm(r.last) : '<span class="na">—</span>') + "</td></tr>").join("");
+    $("detEmpty").hidden = list.length > 0;
+  }
+  $("detSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-f]"); if(!b) return;
+    filt = b.dataset.f;
+    $("detSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    renderTable();
+  });
+  $("detSearch").addEventListener("input", renderTable);
+  $("detHead").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-s]"); if(!th) return;
+    if(sortBy === th.dataset.s) asc = !asc; else { sortBy = th.dataset.s; asc = ["nick", "party", "d", "taxCur", "taxPrev"].includes(sortBy); }
+    renderTable();
+  });
+  $("detBody").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-nick]"); if(tr) openNick(tr.dataset.nick); });
+  function showInTable(f){
+    filt = f; $("detSearch").value = "";
+    $("detSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.f === f));
+    renderTable();
+    document.querySelector(".det").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  // чипы ников: клик — личный кабинет; «ещё N» — отфильтрованная таблица ниже
+  document.querySelectorAll(".chips").forEach(el => el.addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if(!c) return;
+    if(c.dataset.more) showInTable({ taxChips: "debt", fallChips: "fall", idleChips: "idle" }[el.id]);
+    else openNick(c.dataset.nick);
+  }));
+
+  // переходы в разделы
+  clickable($("rowTax"), () => go("taxes"));
+  clickable($("rowFall"), () => go("trends"));
+  clickable($("rowIdle"), () => showInTable("idle"));
+  clickable($("cardTreasury"), () => { if(S && S.tr) go("treasury"); });
+  clickable($("cardNeeds"), () => go("needs"));
+  clickable($("cardNicks"), () => go("admin", { tab: "nicks" }));
+  clickable($("wkClan"), () => go("census"));
+  clickable($("wkEv"), () => go("attendance"));
+  clickable($("wkPpl"), () => go("trends"));
+  clickable($("wkNow"), () => go("attendance"));
+  // панели буста и лидерборда: ник — кабинет, легенда буста — таблица ниже, остальное — раздел
+  $("pBoost").addEventListener("click", (e) => {
+    const lg = e.target.closest("[data-bb]");
+    if(lg){ showInTable(lg.dataset.bb === "none" ? "noBoost" : lg.dataset.bb); return; }
+    go("gear_check");
+  });
+  $("pLb").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-nick]");
+    if(b){ openNick(b.dataset.nick); return; }
+    go("leaderboard");
+  });
+  [$("pBoost"), $("pLb")].forEach(el => el.addEventListener("keydown", (e) => { if((e.key === "Enter" || e.key === " ") && e.target === el){ e.preventDefault(); el.click(); } }));
+
+  // ---------- окно с текстом ----------
+  let mdBuild = null;
+  function openMd(title, opts, build, csv){
+    $("mdTitle").textContent = title;
+    $("mdOpts").innerHTML = opts.map(o => '<label><input type="checkbox" data-o="' + o.id + '"' + (o.on ? " checked" : "") + "> " + esc(o.label) + "</label>").join("");
+    $("mdOpts").hidden = !opts.length;
+    mdBuild = build;
+    $("mdCsv").hidden = !csv;
+    refreshMd();
+    $("mdCopy").textContent = "Скопировать"; $("mdCopy").classList.remove("done");
+    $("mdBack").classList.add("show");
+  }
+  function mdOpt(id){ const el = $("mdOpts").querySelector('[data-o="' + id + '"]'); return !!(el && el.checked); }
+  function refreshMd(){ $("mdText").value = mdBuild ? mdBuild(mdOpt) : ""; }
+  $("mdOpts").addEventListener("change", refreshMd);
+  $("mdBack").addEventListener("click", (e) => { if(e.target === $("mdBack") || e.target.closest("[data-close]")) $("mdBack").classList.remove("show"); });
+  document.addEventListener("keydown", (e) => { if(e.key === "Escape") $("mdBack").classList.remove("show"); });
+  $("mdCopy").addEventListener("click", async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText($("mdText").value); ok = true; } catch(e){ try { $("mdText").select(); ok = document.execCommand("copy"); } catch(_){} }
+    $("mdCopy").textContent = ok ? "✓ Скопировано" : "Не удалось — выделите текст и Ctrl+C";
+    $("mdCopy").classList.toggle("done", ok);
+  });
+
+  $("actRemind").addEventListener("click", () => {
+    if(!S || !S.taxesOn) return;
+    const debt = S.rows.filter(r => r.debt).map(r => r.nick).sort((a, b) => a.localeCompare(b, "ru"));
+    const notYet = S.rows.filter(r => r.taxCur === false).map(r => r.nick).sort((a, b) => a.localeCompare(b, "ru"));
+    openMd("Напоминание о налоге", [
+      { id: "prev", label: "Долг за прошлую неделю (" + debt.length + ")", on: debt.length > 0 },
+      { id: "cur", label: "Ещё не сдали за эту неделю (" + notYet.length + ")", on: !debt.length },
+    ], (o) => {
+      const parts = ["📢 Напоминание о налоге"];
+      if(o("prev")) parts.push("", "❗ Не сдали за прошлую неделю (" + weekRange(S.prevW) + "):", debt.length ? debt.join(", ") : "— все сдали 👍");
+      if(o("cur")) parts.push("", "⏳ Ещё не сдали за эту неделю (" + weekRange(S.curW) + "):", notYet.length ? notYet.join(", ") : "— все сдали 👍");
+      parts.push("", "Сдайте, пожалуйста, ответственному. Если уже сдали — напишите, проверим.");
+      return parts.join("\n");
+    });
+  });
+
+  $("actReport").addEventListener("click", () => {
+    if(!S) return;
+    const R = S.rows, ri = S.repIdx, wk = S.weeks[ri], repCur = ri === S.weeks.length - 1;
+    const fall = R.filter(r => r.fall).sort((a, b) => a.d - b.d);
+    const rise = R.filter(r => r.d >= 2).sort((a, b) => b.d - a.d);
+    const idle = R.filter(r => r.idle);
+    const top = R.filter(r => r.now > 0).sort((a, b) => b.now - a.now).slice(0, 5);
+    const prevPeople = ri > 0 ? S.weekPeople[ri - 1].size : 0, people = S.weekPeople[ri].size;
+    openMd("Отчёт по активу", [
+      { id: "top", label: "Топ по посещению", on: true },
+      { id: "fall", label: "Просели", on: true },
+      { id: "rise", label: "Растут", on: false },
+      { id: "idle", label: "Не ходят", on: true },
+      { id: "tax", label: "Налог", on: S.taxesOn },
+    ], (o) => {
+      const p = ["📊 Актив клана — неделя " + weekRange(wk)];
+      p.push("👥 В клане: " + R.length + (S.latest ? " (перепись " + dm(S.latest) + ")" : ""));
+      p.push("📅 Мероприятий: " + S.evPerWeek[ri] + " · пришло людей: " + people + (ri > 0 ? " (неделей раньше: " + prevPeople + ")" : ""));
+      if(o("tax") && S.taxesOn){
+        if(repCur){
+          const paid = R.filter(r => r.taxCur === true).length, debt = R.filter(r => r.debt).length;
+          p.push("💰 Налог: за эту неделю сдали " + paid + " из " + R.length + "; долг за прошлую — " + chel(debt));
+        } else {
+          const due = R.filter(r => r.taxPrev !== undefined), paid = due.filter(r => r.taxPrev === true).length;
+          p.push("💰 Налог: сдали " + paid + " из " + due.length + (due.length - paid ? "; не сдали — " + chel(due.length - paid) : " — все 👍"));
+        }
+      }
+      if(o("top") && top.length) p.push("", "🔥 Чаще всех (4 недели):", top.map((r, i) => (i + 1) + ". " + r.nick + " — " + r.now).join("\n"));
+      if(o("rise") && rise.length) p.push("", "▲ Стали ходить чаще:", rise.slice(0, 10).map(r => r.nick + " (" + r.before + "→" + r.now + ")").join(", "));
+      if(o("fall") && fall.length) p.push("", "▼ Стали ходить реже:", fall.map(r => r.nick + " (" + r.before + "→" + r.now + ")").join(", "));
+      if(o("idle") && idle.length) p.push("", "💤 Ни разу за 4 недели (" + idle.length + "):", idle.map(r => r.nick).join(", "));
+      return p.join("\n");
+    }, true);
+  });
+  $("mdCsv").addEventListener("click", () => {
+    if(!S) return;
+    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const yn = (v) => v === true ? "да" : v === false ? "нет" : "";
+    const head = ["Ник", "Пати"].concat(S.taxesOn ? ["Налог " + dm(S.prevW), "Налог " + dm(S.curW)] : [], ["Мероприятий 4 нед", "4 нед до", "Разница"], S.boostOn ? ["Буст %"] : [], ["Килы 4 нед", "Был последний раз", "Просел", "Не ходит"]);
+    const lines = [head.map(q).join(";")].concat(S.rows.slice().sort((a, b) => a.nick.localeCompare(b.nick, "ru")).map(r =>
+      [r.nick, r.party].concat(S.taxesOn ? [yn(r.taxPrev), yn(r.taxCur)] : [], [r.now, r.before, r.d], S.boostOn ? [r.boost == null ? "" : Math.round(r.boost)] : [], [r.kills, r.last ? dm(r.last) : "", r.fall ? "да" : "", r.idle ? "да" : ""]).map(q).join(";")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "aktiv-" + S.weeks[S.repIdx] + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
+  // ---------- загрузка ----------
+  async function run(force){
+    const b = $("refreshBtn"); b.disabled = true; b.classList.add("spin");
+    try { await loadAll(force); }
+    catch(e){ console.error(e); $("kdErr").textContent = "Не удалось загрузить: " + (e.message || e); }
+    b.disabled = false; b.classList.remove("spin");
+    b.title = "Обновлено в " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + " — нажми, чтобы загрузить заново без кэша";
+  }
+  $("refreshBtn").addEventListener("click", () => run(true));
+  await run(false);
+})();
+</script>
+</body>
+</html>

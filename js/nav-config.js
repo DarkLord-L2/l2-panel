@@ -10,7 +10,7 @@ window.L2_NAV = {
     { label: "ДКП", i18nKey: "navgroup.dkp", keys: ["loot_split", "loot_split_party", "loot_payout"] },
   ],
   SECTIONS: [
-    { id: "main", i18nKey: null, label: null, keys: ["my_cabinet"] },
+    { id: "main", i18nKey: null, label: null, keys: ["kl_desk", "my_cabinet"] },
     { id: "clan", i18nKey: "navsec.clan", label: "Клан", keys: ["groups", "needs", "roster", "gear_check", "census", "taxes", "attendance"] },
     { id: "stats", i18nKey: "navsec.stats", label: "Статистика", keys: ["reports", "leaderboard", "trends"] },
     { id: "economy", i18nKey: "navsec.economy", label: "Экономика", keys: ["loot_split", "loot_split_party", "loot_payout", "treasury"] },

@@ -425,6 +425,8 @@ input[type="date"]{ color-scheme: dark; }
   overflow-y:auto;
   scrollbar-width:thin;
 }
+/* пунктов больше, чем влезает по высоте, — меню прокручивается, а не сжимает пункты (иначе сплющивало шапку с названием клана) */
+.sidebar-nav > *{ flex-shrink:0; }
 .sidebar-nav a{
   display:flex;
   align-items:center;

@@ -22,6 +22,7 @@
 
   // { key: [ru, ua, en] }
   const DICT = {
+    "section.kl_desk": ["Пульт КЛа", "Пульт КЛа", "Leader desk"],
     "section.my_cabinet": ["Мой кабинет", "Мій кабінет", "My Cabinet"],
     "section.groups": ["Группы", "Групи", "Groups"],
     "section.needs": ["Потребности", "Потреби", "Recruitment needs"],
