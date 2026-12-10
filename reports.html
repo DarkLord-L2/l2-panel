@@ -312,6 +312,8 @@
   .ev-share-btn:hover{ background: linear-gradient(180deg, #3ab0ea, #2593cf); border-color:#2593cf; color:#fff; }
   .ev-share-btn svg{ width:15px; height:15px; }
   .ev-share-modal{ width:min(1120px, 100%); max-width:1120px; }
+  .ev-share-item.copied{ border-color: rgba(76,175,120,.55) !important; }
+  .ev-share-item.copied .h b::after{ content:"  ✓"; color:#5fc98a; }
   .ev-share-top{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:6px; }
   .ev-share-top .field{ margin:0; min-width:260px; flex:1; max-width:440px; }
   .ev-art-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0 2px; }
@@ -531,6 +533,8 @@
         <label for="evShareEvent" data-i18n="reports.eventLabel">Мероприятие</label>
         <select id="evShareEvent"></select>
       </div>
+      <button type="button" class="btn btn-primary" id="evShareCopyAll" data-i18n-attr="title:evShare.copyAllTitle" title="Браузер кладёт в буфер только одну картинку — копируем по очереди: нажал, вставил в Telegram (Ctrl+V), нажал ещё раз">Скопировать все</button>
+      <button type="button" class="btn ev-share-btn" id="evShareSend" style="display:none;" data-i18n-attr="title:evShare.sendAllTitle" title="Открыть окно «Поделиться» и отправить все картинки разом — например, в Telegram" data-i18n="evShare.sendAll">Отправить все</button>
       <button type="button" class="btn" id="evShareAll" data-i18n="evShare.downloadAll">Скачать все</button>
     </div>
     <div class="ev-art-row">
@@ -568,7 +572,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
 <script src="js/supabase-client.js?v=38"></script>
-<script src="js/i18n.js?v=164"></script>
+<script src="js/i18n.js?v=165"></script>
 <script src="js/paste-drop.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/classes.js?v=4"></script>
@@ -2698,13 +2702,63 @@
     }catch(e){ console.error(e); if(token === evShareToken) status.textContent = L2I18n.t("evShare.failed", "Не удалось нарисовать: ") + e.message; return; }
     if(token !== evShareToken) return;
     evShareItems = items;
+    evCopyIdx = 0; evCopyAllLabel();
     status.textContent = L2I18n.t("evShare.ready", "Готово: {n} картинок.").replace("{n}", items.length);
+    evPrepareShareFiles(items, token);
     grid.innerHTML = items.map((it, i) =>
       `<div class="ev-share-item${it.kind === "cover" ? " wide" : ""}"><div class="h"><b>${i + 1}. ${escapeHtml(it.title)}</b><small>${it.canvas.width}×${it.canvas.height}</small></div>` +
       `<img src="${it.canvas.toDataURL("image/png")}" alt="" data-zoom="${i}" />` +
       `<div class="acts"><button type="button" class="btn btn-primary" data-copy="${i}">${escapeHtml(L2I18n.t("evShare.copy", "Скопировать"))}</button>` +
       `<button type="button" class="btn" data-dl="${i}">${escapeHtml(L2I18n.t("evShare.download", "Скачать"))}</button></div></div>`).join("");
   }
+  // ---------- «Скопировать все»: в буфер обмена браузер кладёт только одну картинку,
+  // поэтому копируем по очереди — каждое нажатие кладёт следующую, между нажатиями вставляешь в Telegram ----------
+  let evCopyIdx = 0;
+  function evCopyAllLabel(){
+    const b = document.getElementById("evShareCopyAll"), n = evShareItems.length;
+    b.disabled = !n;
+    b.textContent = !n || evCopyIdx === 0 ? L2I18n.t("evShare.copyAll", "Скопировать все")
+      : evCopyIdx >= n ? "✓ " + L2I18n.t("evShare.copyAllAgain", "Скопировать все заново")
+      : L2I18n.t("evShare.copyNext", "Скопировать {i} из {n}").replace("{i}", evCopyIdx + 1).replace("{n}", n);
+  }
+  function evCanvasBlob(cv){ return new Promise(res => cv.toBlob(res, "image/png")); }
+  async function evCopyNext(){
+    const n = evShareItems.length; if(!n) return;
+    if(evCopyIdx >= n) evCopyIdx = 0;
+    const i = evCopyIdx, it = evShareItems[i], status = document.getElementById("evShareStatus");
+    try{
+      // промис прямо в ClipboardItem — чтобы браузер не потерял «нажатие» пока PNG собирается
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": evCanvasBlob(it.canvas) })]);
+      evCopyIdx = i + 1;
+      status.textContent = evCopyIdx >= n
+        ? L2I18n.t("evShare.copyAllDone", "Скопирована последняя ({n} из {n}) — вставь в Telegram (Ctrl+V). Готово!").split("{n}").join(n)
+        : L2I18n.t("evShare.copyAllStep", "Скопирована {i} из {n} — вставь в Telegram (Ctrl+V) и жми «Скопировать» ещё раз.").replace("{i}", i + 1).replace("{n}", n);
+      document.querySelectorAll("#evShareGrid .ev-share-item").forEach((el, k) => el.classList.toggle("copied", k < evCopyIdx));
+    }catch(err){
+      console.error(err);
+      status.textContent = L2I18n.t("evShare.copyFailed", "Не вышло — скачайте");
+    }
+    evCopyAllLabel();
+  }
+  // «Отправить все» — системное окно «Поделиться» с файлами (телефон, Windows/Mac Chrome/Edge): Telegram берёт их альбомом
+  let evShareFiles = [];
+  async function evPrepareShareFiles(items, token){
+    evShareFiles = [];
+    const btn = document.getElementById("evShareSend");
+    btn.style.display = "none";
+    if(!navigator.canShare) return;
+    try{
+      const files = await Promise.all(items.map(async (it, i) => new File([await evCanvasBlob(it.canvas)], `${evShareSlug}-${i + 1}-${it.kind}.png`, { type: "image/png" })));
+      if(token !== evShareToken) return;
+      if(navigator.canShare({ files })){ evShareFiles = files; btn.style.display = ""; }
+    }catch(e){ console.warn(e); }
+  }
+  async function evShareSendAll(){
+    if(!evShareFiles.length) return;
+    try{ await navigator.share({ files: evShareFiles }); }
+    catch(e){ if(e && e.name !== "AbortError"){ console.error(e); document.getElementById("evShareStatus").textContent = L2I18n.t("evShare.sendFailed", "Не удалось открыть «Поделиться» — скопируйте или скачайте."); } }
+  }
+
   function evShareDownload(i){
     const it = evShareItems[i]; if(!it) return;
     const a = document.createElement("a");
@@ -2737,6 +2791,8 @@
   document.getElementById("evShareClose").addEventListener("click", () => document.getElementById("evShareOverlay").classList.remove("show"));
   document.getElementById("evShareOverlay").addEventListener("click", (e) => { if(e.target.id === "evShareOverlay") e.currentTarget.classList.remove("show"); });
   document.getElementById("evShareAll").addEventListener("click", () => evShareItems.forEach((_, i) => setTimeout(() => evShareDownload(i), i * 250)));
+  document.getElementById("evShareCopyAll").addEventListener("click", evCopyNext);
+  document.getElementById("evShareSend").addEventListener("click", evShareSendAll);
   document.getElementById("evShareGrid").addEventListener("click", async (e) => {
     const z = e.target.closest("[data-zoom]");
     if(z){ const zoom = document.getElementById("evShareZoom"); zoom.querySelector("img").src = z.src; zoom.classList.add("show"); return; }
