@@ -39,7 +39,7 @@
     position:relative; padding:16px 18px 14px; border-radius:14px; border:1px solid var(--border); overflow:hidden;
     background: linear-gradient(180deg, rgba(255,255,255,.03), transparent 70px), var(--panel); box-shadow:var(--shadow-1);
   }
-  .bc::before{ content:""; position:absolute; left:0; top:0; right:0; height:3px; background:var(--c, var(--gold)); opacity:.75; }
+  .bc::before{ content:none; }
   .bc .lbl{ display:flex; align-items:center; gap:7px; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-dim); }
   .bc .cvs{ display:flex; flex-direction:column; gap:4px; margin-top:9px; }
   .cv{ display:flex; align-items:center; gap:9px; min-width:0; }
@@ -362,7 +362,7 @@
 <script src="js/page-keys.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/supabase-client.js?v=38"></script>
-<script src="js/i18n.js?v=160"></script>
+<script src="js/i18n.js?v=164"></script>
 <script>
 (async function(){
   "use strict";

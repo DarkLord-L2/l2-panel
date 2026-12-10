@@ -198,6 +198,12 @@ function initEventRoster({ root, eventId, profile, isAdmin, db }){
     <p class="empty-hint" data-role="empty" style="display:none;">${L2I18n.t("eventRoster.notMarkedHint", "Явка ещё не отмечена.")}</p>
     ${isAdmin ? `<button class="btn" data-role="add-btn" style="margin-top:8px;">${L2I18n.t("eventRoster.addAttendanceBtn", "+ Добавить явку")}</button>` : ""}
     ${isAdmin ? `
+    <div data-role="share-done" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0; padding:10px 12px; border-radius:10px;
+      background: color-mix(in srgb, var(--gold) 10%, transparent); border:1px solid color-mix(in srgb, var(--gold) 35%, transparent); font-size:13px;">
+      <span style="flex:1; min-width:200px;">✓ ${L2I18n.t("evShare.savedNote", "Статистика сохранена — готовые картинки для Telegram уже можно забрать")}</span>
+      <button class="btn btn-primary" data-role="share-open">${L2I18n.t("evShare.openBtn", "Итоги для Telegram →")}</button>
+      <button class="btn btn-ghost" data-role="share-x" title="${L2I18n.t("common.close", "Закрыть")}">×</button>
+    </div>
     <div data-role="upload" class="er-up" style="display:none;">
       <input type="file" data-role="file-input" accept="image/*" multiple style="display:none;" />
       <div class="er-steps" data-role="steps">
@@ -930,6 +936,13 @@ function initEventRoster({ root, eventId, profile, isAdmin, db }){
       q("upload").style.display = "none";
     });
 
+    if(q("share-open")){
+      q("share-open").addEventListener("click", () => {
+        try{ if(window.top && window.top.L2Nav) window.top.L2Nav.openSection("reports", { share: eventId }); }catch(e){}
+      });
+      q("share-x").addEventListener("click", () => { q("share-done").style.display = "none"; });
+    }
+
     // кнопка на время сохранения выключена: при втором нажатии список записывался заново и все ники задваивались
     let saving = false;
     q("save-btn").addEventListener("click", async () => {
@@ -1026,9 +1039,12 @@ function initEventRoster({ root, eventId, profile, isAdmin, db }){
       const clsErr = await saveClassOverrides();
       if(clsErr){ errEl.textContent = L2I18n.t("eventRoster.classSaveFailed", "Явка сохранена, но профессии — нет: ") + clsErr; await load(); return; }
 
+      const savedStats = pendingStats.size > 0;
       resetUpload();
       q("upload").style.display = "none";
       await load();
+      // сразу предлагаем готовые картинки мероприятия («Отчёты» → «Итоги для Telegram»)
+      if(savedStats && q("share-done")) q("share-done").style.display = "flex";
       // появились новые ники — значок «!» у «Админ-панели» пересчитает проверку
       try { if(window.L2Nick) L2Nick.invalidate(profile.clan_id); window.top.L2Nav && window.top.L2Nav.refreshNickBadge && setTimeout(() => window.top.L2Nav.refreshNickBadge(true), 1500); } catch(e){}
     }

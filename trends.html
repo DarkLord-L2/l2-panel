@@ -42,7 +42,7 @@
     border:1px solid var(--border); border-radius:var(--radius); box-shadow: var(--shadow-1); overflow:hidden;
   }
   .tr-panel.wide{ flex-basis:100%; }
-  .tr-panel::before{ content:""; position:absolute; top:0; left:0; right:0; height:2px; background: linear-gradient(90deg, var(--tr-accent), transparent); }
+  .tr-panel::before{ content:none; }
   .tr-panel-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .tr-panel-title{ display:flex; align-items:center; gap:8px; min-width:0; }
   .tr-dot{ width:7px; height:7px; border-radius:50%; flex:none; background: var(--tr-accent); box-shadow: 0 0 8px var(--tr-accent); }
@@ -194,7 +194,7 @@
 <script src="js/page-keys.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/supabase-client.js?v=38"></script>
-<script src="js/i18n.js?v=160"></script>
+<script src="js/i18n.js?v=164"></script>
 <script src="js/tax-flag.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script>

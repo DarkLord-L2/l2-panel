@@ -306,6 +306,39 @@
   table.pt-table tr.pt-party td:nth-child(n+5):not(:nth-child(7)){ font-weight:600; }
   table.pt-table tr.pt-total td{ border-top:2px solid var(--border-lit); font-weight:700; color: var(--gold); background: var(--accent-soft); padding-top:7px !important; padding-bottom:7px !important; }
   /* вкладки «Из мероприятия / Загрузить скрины» — переключатель-сегмент вместо двух кнопок */
+  /* «Итоги для Telegram» — готовые картинки мероприятия (js/event-share.js) */
+  .ev-share-btn{ display:inline-flex; align-items:center; gap:7px; background: linear-gradient(180deg, #2fa3dd, #2187c0); border-color:#2187c0; color:#fff;
+    box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 4px 14px rgba(42,158,217,.25); }
+  .ev-share-btn:hover{ background: linear-gradient(180deg, #3ab0ea, #2593cf); border-color:#2593cf; }
+  .ev-share-btn svg{ width:15px; height:15px; }
+  .ev-share-modal{ width:min(1120px, 100%); max-width:1120px; }
+  .ev-share-top{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:6px; }
+  .ev-share-top .field{ margin:0; min-width:260px; flex:1; max-width:440px; }
+  .ev-art-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0 2px; }
+  .ev-art-lbl{ font-size:12px; color: var(--text-dim); }
+  .ev-art-pick{ display:flex; gap:6px; flex-wrap:wrap; }
+  .ev-art-opt{ position:relative; width:118px; height:40px; border-radius:8px; border:1px solid var(--border-lit); background:#0b0c0f center / cover no-repeat;
+    color:#fff; font:600 11.5px/1 inherit; font-family:inherit; cursor:pointer; overflow:hidden; display:flex; align-items:flex-end; padding:0 8px 6px; text-shadow:0 1px 3px rgba(0,0,0,.9); }
+  .ev-art-opt::after{ content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(0,0,0,.65), transparent 70%); }
+  .ev-art-opt span{ position:relative; z-index:1; }
+  .ev-art-opt.txt{ width:auto; align-items:center; padding:0 12px; color: var(--text-dim); text-shadow:none; background: var(--panel-2); }
+  .ev-art-opt.txt::after{ display:none; }
+  .ev-art-opt:hover{ border-color: var(--gold); }
+  .ev-art-opt.on{ border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color:#fff; }
+  .ev-art-opt.txt.on{ color: var(--gold); }
+  .ev-share-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; margin-top:10px; }
+  .ev-share-item{ display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:12px; background: var(--panel-2); border:1px solid var(--border); min-width:0; }
+  .ev-share-item.wide{ grid-column: span 2; }
+  @media (max-width:640px){ .ev-share-item.wide{ grid-column:auto; } }
+  .ev-share-item img{ width:100%; height:300px; object-fit:contain; border-radius:8px; background:#0d0e11; cursor:zoom-in; }
+  .ev-share-item .h{ display:flex; align-items:center; gap:8px; }
+  .ev-share-item .h b{ flex:1; font-size:13px; color: var(--text); }
+  .ev-share-item .h small{ font-size:11px; color: var(--text-dim); }
+  .ev-share-item .acts{ display:flex; gap:6px; }
+  .ev-share-item .acts .btn{ flex:1; padding:6px 8px; font-size:12.5px; }
+  .ev-share-zoom{ position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; padding:20px; cursor:zoom-out; }
+  .ev-share-zoom.show{ display:flex; }
+  .ev-share-zoom img{ max-width:100%; max-height:100%; border-radius:10px; }
   .pt-tabs{ display:inline-flex; gap:2px; padding:3px; margin:0 0 12px; border-radius:10px; background:#111215; border:1px solid var(--border-lit); }
   #partyTotalsOverlay .pt-tabs .btn{ background:none; border:none; box-shadow:none; color: var(--text-dim); font-weight:600; border-radius:7px; padding:6px 14px; }
   #partyTotalsOverlay .pt-tabs .btn:hover{ color: var(--text); }
@@ -362,6 +395,13 @@
         <div class="field" id="partyTotalsField" style="display:none;">
           <label>&nbsp;</label>
           <button type="button" class="btn" id="partyTotalsBtn" data-i18n-attr="title:reports.ptBtnTitle" title="Общий результат каждой пати за мероприятие — как в «Командном канале» игры" data-i18n="reports.ptBtn">Итоги по пати</button>
+        </div>
+        <div class="field" id="evShareField" style="display:none;">
+          <label>&nbsp;</label>
+          <button type="button" class="btn ev-share-btn" id="evShareBtn" data-i18n-attr="title:evShare.btnTitle" title="Готовые картинки по мероприятию: обложка, итоги и участники по пати с ДКП — скопировать и вставить в Telegram">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3L18.3 19c-.2 1-.9 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-7.9c.4-.3-.1-.5-.6-.2L6.2 12.9 1.5 11.4c-1-.3-1-1 .2-1.5L20.1 3c.8-.3 1.6.2 1.3 1.3z"/></svg>
+            <span data-i18n="evShare.btn">Итоги для Telegram</span>
+          </button>
         </div>
       </div>
 
@@ -484,6 +524,28 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="evShareOverlay">
+  <div class="modal ev-share-modal">
+    <button class="modal-close" id="evShareClose" data-i18n-attr="title:common.close" title="Закрыть">×</button>
+    <h2 data-i18n="evShare.title">Итоги для Telegram</h2>
+    <div class="ev-share-top">
+      <div class="field">
+        <label for="evShareEvent" data-i18n="reports.eventLabel">Мероприятие</label>
+        <select id="evShareEvent"></select>
+      </div>
+      <button type="button" class="btn" id="evShareAll" data-i18n="evShare.downloadAll">Скачать все</button>
+    </div>
+    <div class="ev-art-row">
+      <span class="ev-art-lbl" data-i18n="evShare.artLabel">Картинка босса</span>
+      <div class="ev-art-pick" id="evSharePick"></div>
+    </div>
+    <p class="hint" id="evShareStatus" style="margin:6px 0 0;"></p>
+    <div class="ev-share-grid" id="evShareGrid"></div>
+    <p class="hint" style="margin:12px 0 0;" data-i18n="evShare.hint">«Скопировать» — и вставьте в чат Telegram через Ctrl+V (по одной картинке), или скачайте все сразу. ДКП — сколько это мероприятие даёт человеку в «ДКП Соло»: 1 ивент × % буста × коэффициент.</p>
+  </div>
+</div>
+<div class="ev-share-zoom" id="evShareZoom"><img alt="" /></div>
+
 <div class="modal-overlay" id="groupLabelSettingsOverlay">
   <div class="modal">
     <button class="modal-close" id="groupLabelSettingsClose" data-i18n-attr="title:common.close" title="Закрыть">×</button>
@@ -508,10 +570,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 <script src="js/page-keys.js?v=2"></script>
 <script src="js/supabase-client.js?v=38"></script>
-<script src="js/i18n.js?v=160"></script>
+<script src="js/i18n.js?v=164"></script>
 <script src="js/paste-drop.js?v=1"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script src="js/classes.js?v=4"></script>
+<script src="js/boost-calc.js?v=1"></script>
+<script src="js/event-share.js?v=21"></script>
 <script>
 (async function(){
   const session = await L2Cabinet.requireSession();
@@ -2523,6 +2587,185 @@
     pickBtn.disabled = false;
   });
 
+  // ---------- «Итоги для Telegram»: обложка, итоги и участники по пати (картинки — js/event-share.js) ----------
+  // пати — как в «Итогах по пати»: один скрин явки = одна пати, метка скрина, ПЛ со скрина;
+  // ДКП за ивент — как один ивент в «ДКП Соло»: 1 × % буста × коэффициент (профессии или лидера)
+  let evDkp = null; // { boost, classCoef, leaderCoef, leaderSet, leaderInSolo } — грузится при первом открытии
+  async function evLoadDkp(){
+    if(evDkp) return evDkp;
+    const boost = L2Boost.create();
+    try{
+      const [{ data: sec }, { data: it }, { data: vals }, { data: st }, { data: cc }, { data: lc }] = await Promise.all([
+        db.from("boost_sections").select("id, name, sort_order").order("sort_order"),
+        db.from("boost_items").select(L2Boost.ITEM_FIELDS).order("sort_order"),
+        L2Cabinet.selectAll(() => db.from("boost_member_values").select("nickname, item_id, enabled").eq("enabled", true).order("nickname").order("item_id")),
+        db.from("loot_split_settings").select("min_boost_percent").eq("clan_id", profile.clan_id).maybeSingle(),
+        db.from("loot_class_coefficients").select("class_name, coefficient"),
+        db.from("loot_leader_coefficients").select("nickname, coefficient"),
+      ]);
+      boost.setStructure(sec, it); boost.setValues(vals); boost.setMinPercent(st?.min_boost_percent);
+      // отдельно: без миграции schema_loot_leader_coef_in_solo.sql колонки нет — ошибка не должна ломать остальное
+      const { data: ls, error: lsErr } = await db.from("loot_split_settings").select("leader_coef_in_solo").eq("clan_id", profile.clan_id).maybeSingle();
+      evDkp = {
+        boost,
+        classCoef: new Map((cc || []).map(r => [r.class_name, Number(r.coefficient)])),
+        leaderCoef: new Map((lc || []).map(r => [normalizeNick(r.nickname), Number(r.coefficient)])),
+        leaderSet: new Set(groups.map(g => g.leader_nickname).filter(Boolean).map(normalizeNick)),
+        leaderInSolo: !lsErr && !!ls?.leader_coef_in_solo,
+      };
+    }catch(e){ console.error(e); evDkp = { boost, classCoef: new Map(), leaderCoef: new Map(), leaderSet: new Set(), leaderInSolo: false }; }
+    return evDkp;
+  }
+  function evDkpOf(nick){
+    const d = evDkp, norm = normalizeNick(nick);
+    let coef;
+    if(d.leaderInSolo && d.leaderSet.has(norm)){ const lc = d.leaderCoef.get(norm); coef = lc === undefined ? 1 : lc; }
+    else { const cls = lookupMemberInfo(nick).class_name; const c = cls ? d.classCoef.get(cls) : undefined; coef = c === undefined ? 1 : c; }
+    return d.boost.percent(nick) / 100 * coef;
+  }
+
+  async function evBuildData(eventId){
+    const ev = events.find(e => e.id === eventId) || {};
+    const rows = allRawStats.filter(r => r.event_id === eventId && !r.removed);
+    const [{ data: lead }, { data: ov }, { data: evRow }] = await Promise.all([
+      db.from("event_stats").select("nickname, batch_id").eq("event_id", eventId).eq("is_party_leader", true),
+      db.from("report_class_overrides").select("nickname_norm, class_name").eq("period_key", "event:" + eventId),
+      db.from("attendance_events").select("icon").eq("id", eventId).maybeSingle(),
+      evLoadDkp(),
+    ]);
+    const evClass = new Map((ov || []).map(r => [r.nickname_norm, r.class_name]));
+    const leaderByBatch = new Map((lead || []).map(r => [r.batch_id || "__none__", r.nickname]));
+    const clsOf = (nick) => evClass.get(normalizeNick(nick)) || lookupMemberInfo(nick).class_name || "";
+    const avaOf = (nick) => l2SafeImg(lookupMemberInfo(nick).icon) || classIcon(clsOf(nick)) || BLANK_IMG;
+    const parties = groupRowsByBatch(rows).map(b => {
+      const leader = leaderByBatch.get(b.id || "__none__") || "";
+      const label = b.id ? batchDisplayLabel(b) : L2I18n.t("reports.ptNoScreen", "Без скрина");
+      const g = groups.find(x => x.name === label);
+      return {
+        label, leader,
+        icon: (g && g.class_name && classIcon(g.class_name)) || (leader ? avaOf(leader) : BLANK_IMG),
+        rows: b.rows.map(r => {
+          const cls = clsOf(r.nickname);
+          return { nick: r.nickname, ava: avaOf(r.nickname), cls, clsIcon: classIcon(cls), isLeader: !!leader && r.nickname === leader,
+            kills: r.kills || 0, deaths: r.deaths || 0, pvp: r.pvp || 0, pve: r.pve || 0, dkp: evDkpOf(r.nickname) };
+        }),
+      };
+    });
+    let clan = "";
+    try{ clan = (window.top.document.getElementById("brandName")?.textContent || "").trim(); }catch(e){}
+    return {
+      clan, parties,
+      event: { name: ev.event_name || L2I18n.t("evShare.noName", "Мероприятие"), date: ev.event_date || "", icon: l2SafeImg(evRow?.icon) || "" },
+      dkp: parties.some(p => p.rows.some(r => r.dkp > 0)),
+      t: (k, fb) => L2I18n.t(k, fb), locale: L2I18n.locale(),
+    };
+  }
+
+  let evShareItems = [], evShareToken = 0, evShareSlug = "event";
+  // картинка босса: «Авто» — по названию мероприятия (Бафомет/Истина/Саламандра/Белиал), либо выбранная вручную;
+  // выбор помним для каждого мероприятия в этом браузере
+  const EV_ART_KEY = "l2EvShareArt:" + profile.clan_id;
+  function evArtChoices(){ try{ return JSON.parse(l2LS.get(EV_ART_KEY) || "{}") || {}; }catch(e){ return {}; } }
+  function evArtChoice(eventId){ return evArtChoices()[eventId] || ""; }
+  function evSetArtChoice(eventId, v){
+    const all = evArtChoices();
+    if(v) all[eventId] = v; else delete all[eventId];
+    try{ l2LS.set(EV_ART_KEY, JSON.stringify(all)); }catch(e){}
+  }
+  function evRenderArtPick(eventId){
+    const ev = events.find(e => e.id === eventId) || {};
+    const cur = evArtChoice(eventId), auto = L2EventShare.artKeyFor(ev.event_name);
+    const autoLbl = L2I18n.t("evShare.artAuto", "Авто") + (auto ? ": " + (L2EventShare.BOSSES.find(b => b.key === auto) || {}).label : "");
+    document.getElementById("evSharePick").innerHTML =
+      `<button type="button" class="ev-art-opt txt${cur ? "" : " on"}" data-art=""><span>${escapeHtml(autoLbl)}</span></button>` +
+      L2EventShare.BOSSES.map(b => `<button type="button" class="ev-art-opt${cur === b.key ? " on" : ""}" data-art="${b.key}" style="background-image:url(${b.src})"><span>${escapeHtml(b.label)}</span></button>`).join("") +
+      `<button type="button" class="ev-art-opt txt${cur === "none" ? " on" : ""}" data-art="none"><span>${escapeHtml(L2I18n.t("evShare.artNone", "Без картинки"))}</span></button>`;
+  }
+
+  async function evShareRender(eventId){
+    const token = ++evShareToken;
+    if(eventId) evRenderArtPick(eventId);
+    const grid = document.getElementById("evShareGrid"), status = document.getElementById("evShareStatus");
+    grid.innerHTML = ""; evShareItems = [];
+    if(!eventId){ status.textContent = L2I18n.t("evShare.noEvents", "Нет мероприятий с сохранённой статистикой — сначала загрузите скрины в «Посещаемости»."); return; }
+    status.textContent = L2I18n.t("evShare.building", "Рисую картинки…");
+    let items;
+    try{
+      const data = await evBuildData(eventId);
+      if(token !== evShareToken) return;
+      if(!data.parties.some(p => p.rows.length)){ status.textContent = L2I18n.t("reports.ptEmptyEvent", "В этом мероприятии нет сохранённой статистики."); return; }
+      data.artChoice = evArtChoice(eventId);
+      evShareSlug = (data.event.date || "") + "-" + String(data.event.name).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40);
+      items = await L2EventShare.build(data);
+    }catch(e){ console.error(e); if(token === evShareToken) status.textContent = L2I18n.t("evShare.failed", "Не удалось нарисовать: ") + e.message; return; }
+    if(token !== evShareToken) return;
+    evShareItems = items;
+    status.textContent = L2I18n.t("evShare.ready", "Готово: {n} картинок.").replace("{n}", items.length);
+    grid.innerHTML = items.map((it, i) =>
+      `<div class="ev-share-item${it.kind === "cover" ? " wide" : ""}"><div class="h"><b>${i + 1}. ${escapeHtml(it.title)}</b><small>${it.canvas.width}×${it.canvas.height}</small></div>` +
+      `<img src="${it.canvas.toDataURL("image/png")}" alt="" data-zoom="${i}" />` +
+      `<div class="acts"><button type="button" class="btn btn-primary" data-copy="${i}">${escapeHtml(L2I18n.t("evShare.copy", "Скопировать"))}</button>` +
+      `<button type="button" class="btn" data-dl="${i}">${escapeHtml(L2I18n.t("evShare.download", "Скачать"))}</button></div></div>`).join("");
+  }
+  function evShareDownload(i){
+    const it = evShareItems[i]; if(!it) return;
+    const a = document.createElement("a");
+    a.download = `${evShareSlug}-${i + 1}-${it.kind}.png`;
+    a.href = it.canvas.toDataURL("image/png");
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function evShareFillSelect(preferId){
+    const withStats = new Set(allRawStats.filter(r => !r.removed).map(r => r.event_id));
+    const list = events.filter(e => withStats.has(e.id)).sort((a, b) => (b.event_date || "").localeCompare(a.event_date || ""));
+    const sel = document.getElementById("evShareEvent");
+    sel.innerHTML = list.map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.event_date + (e.event_name ? " — " + e.event_name : ""))}</option>`).join("");
+    if(preferId && list.some(e => e.id === preferId)) sel.value = preferId;
+    return sel.value;
+  }
+  async function openEvShare(preferId){
+    const id = evShareFillSelect(preferId || selectedEvent);
+    document.getElementById("evShareOverlay").classList.add("show");
+    await evShareRender(id);
+  }
+  document.getElementById("evShareField").style.display = isAdmin ? "" : "none";
+  document.getElementById("evShareBtn").addEventListener("click", () => openEvShare());
+  document.getElementById("evShareEvent").addEventListener("change", (e) => evShareRender(e.target.value));
+  document.getElementById("evSharePick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-art]"); if(!b) return;
+    const id = document.getElementById("evShareEvent").value; if(!id) return;
+    evSetArtChoice(id, b.dataset.art);
+    evShareRender(id);
+  });
+  document.getElementById("evShareClose").addEventListener("click", () => document.getElementById("evShareOverlay").classList.remove("show"));
+  document.getElementById("evShareOverlay").addEventListener("click", (e) => { if(e.target.id === "evShareOverlay") e.currentTarget.classList.remove("show"); });
+  document.getElementById("evShareAll").addEventListener("click", () => evShareItems.forEach((_, i) => setTimeout(() => evShareDownload(i), i * 250)));
+  document.getElementById("evShareGrid").addEventListener("click", async (e) => {
+    const z = e.target.closest("[data-zoom]");
+    if(z){ const zoom = document.getElementById("evShareZoom"); zoom.querySelector("img").src = z.src; zoom.classList.add("show"); return; }
+    const dl = e.target.closest("[data-dl]");
+    if(dl){ evShareDownload(Number(dl.dataset.dl)); return; }
+    const cp = e.target.closest("[data-copy]");
+    if(!cp) return;
+    const it = evShareItems[Number(cp.dataset.copy)]; if(!it) return;
+    const orig = cp.textContent;
+    try{
+      const blob = await new Promise(res => it.canvas.toBlob(res, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      cp.textContent = "✓ " + L2I18n.t("evShare.copied", "Скопировано");
+    }catch(err){
+      console.error(err);
+      cp.textContent = L2I18n.t("evShare.copyFailed", "Не вышло — скачайте");
+    }
+    setTimeout(() => { cp.textContent = orig; }, 1800);
+  });
+  document.getElementById("evShareZoom").addEventListener("click", (e) => e.currentTarget.classList.remove("show"));
+  document.addEventListener("keydown", (e) => {
+    if(e.key !== "Escape") return;
+    const zoom = document.getElementById("evShareZoom");
+    if(zoom.classList.contains("show")) zoom.classList.remove("show");
+    else document.getElementById("evShareOverlay").classList.remove("show");
+  });
+
   await Promise.all([loadMemberInfo(), loadGroups(), loadEvents(), loadAllStats(), loadGroupLabelSettings(), loadReportSettings(), loadCurrentClanSet()]);
   renderGroupFilterOptions();
   renderWeekOptions();
@@ -2552,6 +2795,11 @@
   renderPplChips();
 
   await refreshReport();
+
+  {
+    const shareId = new URLSearchParams(location.search).get("share");
+    if(shareId && isAdmin) openEvShare(shareId);
+  }
 
   window.addEventListener("storage", (e) => {
     if(e.key !== "l2Lang") return;

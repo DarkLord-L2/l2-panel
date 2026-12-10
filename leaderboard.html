@@ -93,7 +93,6 @@
     transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
     animation: l2Rise .4s var(--ease) both;
   }
-  .lb-card::before{ content:""; position:absolute; left:14px; right:14px; top:0; height:2px; border-radius:0 0 2px 2px; background: var(--mc); opacity:.8; }
   .lb-card:hover{ border-color: color-mix(in srgb, var(--mc) 45%, var(--border)); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
   .lb-card.open{ border-color: color-mix(in srgb, var(--mc) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--mc) 40%, transparent); }
   .lb-card-h{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
@@ -105,12 +104,13 @@
   .lb-card:hover .go{ color: var(--mc); transform: translateX(2px); }
   .lb-card.open .go{ transform: rotate(90deg); color: var(--mc); }
 
-  .lb-row{ display:grid; grid-template-columns:22px 30px minmax(0,1fr) auto; align-items:center; gap:9px; padding:6px 2px 7px; position:relative; }
+  .lb-row{ display:grid; grid-template-columns:30px 30px minmax(0,1fr) auto; align-items:center; gap:9px; padding:6px 2px 7px; position:relative; }
   .lb-row + .lb-row{ border-top:1px solid rgba(255,255,255,.035); }
-  .lb-num{ width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; color: var(--text-dim); background: var(--panel-3); }
-  .lb-num.m1{ background: linear-gradient(180deg, #ffd66b, #e0a52a); color:#2a1d02; box-shadow: 0 0 10px rgba(242,193,78,.45); }
-  .lb-num.m2{ background: linear-gradient(180deg, #e4e9ef, #aab3bf); color:#1d2229; }
-  .lb-num.m3{ background: linear-gradient(180deg, #e7a679, #b9713f); color:#2a1508; }
+  .lb-num{ width:22px; height:22px; justify-self:center; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:800; color: var(--text-dim); background: var(--panel-3); }
+  .lb-num.m1, .lb-num.m2, .lb-num.m3{ width:34px; height:34px; border-radius:0; background:center / contain no-repeat; font-size:11px; padding-bottom:2px; }
+  .lb-num.m1{ background-image:url(assets/medal-1.svg); color:#3a2604; filter: drop-shadow(0 0 6px rgba(242,193,78,.35)); }
+  .lb-num.m2{ background-image:url(assets/medal-2.svg); color:#1d2229; }
+  .lb-num.m3{ background-image:url(assets/medal-3.svg); color:#2a1508; }
   .lb-row img{ width:30px; height:30px; border-radius:8px; object-fit:cover; display:block; background: var(--panel-3); box-shadow: 0 0 0 1px var(--border-lit); }
   .lb-row .who{ min-width:0; }
   .lb-row .nm{ font-size:13px; font-weight:600; color: var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:5px; }
@@ -278,7 +278,7 @@
 <script src="js/page-keys.js?v=2"></script>
 <script src="js/supabase-client.js?v=38"></script>
 <script src="js/classes.js?v=4"></script>
-<script src="js/i18n.js?v=160"></script>
+<script src="js/i18n.js?v=164"></script>
 <script src="js/datepicker.js?v=2"></script>
 <script src="js/nick-match.js?v=8"></script>
 <script>
@@ -935,7 +935,7 @@
     const by0 = my + mh + 26, bh = 248, gap = 20, bw = W - 2 * P;
     const MEDAL = ["#f2c14e", "#c3cad4", "#d08b5b"];
     const imgs = new Map();
-    const need = new Set(); boxes.forEach(m => ctx.sec.players.ranked[m].slice(0, 3).forEach(r => need.add(r.icon)));
+    const need = new Set(["assets/medal-1.svg", "assets/medal-2.svg", "assets/medal-3.svg"]); boxes.forEach(m => ctx.sec.players.ranked[m].slice(0, 3).forEach(r => need.add(r.icon)));
     await Promise.all([...need].map(async src => imgs.set(src, await loadImg(src))));
     boxes.forEach((m, bi) => {
       const def = MDEF[m];
@@ -950,8 +950,14 @@
         const pl = placeIn(ranked, i, m); // равным — одно место
         const ccx = bx + 20 + cw * i + cw / 2, ay = by + 74, as = 80;
         drawAva(c, imgs.get(r.icon), ccx - as / 2, ay, as, MEDAL[pl - 1] || "#4a4d55", 4);
-        c.fillStyle = MEDAL[pl - 1] || "#4a4d55"; c.beginPath(); c.arc(ccx + as / 2 - 6, ay + as - 6, 15, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#1a1408"; c.font = F(800, 16); c.textAlign = "center"; c.fillText(String(pl), ccx + as / 2 - 6, ay + as - 0.5);
+        const mImg = pl <= 3 ? imgs.get("assets/medal-" + pl + ".svg") : null, mx = ccx + as / 2 - 4, myy = ay + as - 8;
+        if(mImg){
+          try{ c.drawImage(mImg, mx - 26, myy - 27, 52, 52); }catch(e){}
+          c.fillStyle = ["#3a2604", "#1d2229", "#2a1508"][pl - 1]; c.font = F(800, 15); c.textAlign = "center"; c.fillText(String(pl), mx, myy + 4.5);
+        } else {
+          c.fillStyle = "#4a4d55"; c.beginPath(); c.arc(mx, myy, 15, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#c9ccd3"; c.font = F(800, 16); c.textAlign = "center"; c.fillText(String(pl), mx, myy + 5.5);
+        }
         c.fillStyle = "#ffffff"; c.font = F(700, 24); c.fillText(fitText(c, r.nick, cw - 24), ccx, by + 192);
         c.fillStyle = def.color; c.font = F(800, 28); c.fillText(short(val(r, m), m), ccx, by + 228);
         c.textAlign = "left";
