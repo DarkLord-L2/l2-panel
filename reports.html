@@ -309,7 +309,7 @@
   /* «Итоги для Telegram» — готовые картинки мероприятия (js/event-share.js) */
   .ev-share-btn{ display:inline-flex; align-items:center; gap:7px; background: linear-gradient(180deg, #2fa3dd, #2187c0); border-color:#2187c0; color:#fff;
     box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 4px 14px rgba(42,158,217,.25); }
-  .ev-share-btn:hover{ background: linear-gradient(180deg, #3ab0ea, #2593cf); border-color:#2593cf; }
+  .ev-share-btn:hover{ background: linear-gradient(180deg, #3ab0ea, #2593cf); border-color:#2593cf; color:#fff; }
   .ev-share-btn svg{ width:15px; height:15px; }
   .ev-share-modal{ width:min(1120px, 100%); max-width:1120px; }
   .ev-share-top{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:6px; }
@@ -361,6 +361,11 @@
            виджет профиля (.who-widget, плавает поверх контента в углу) -->
       <button class="settings-btn" id="groupLabelSettingsBtn" data-i18n-attr="title:reports.groupLabelSettingsBtnTitle" title="Настройки меток пати" style="display:none;" data-i18n="reports.groupLabelSettingsBtn">⚙ Метки пати</button>
       <button class="settings-btn" id="backfillClassesBtn" data-i18n-attr="title:reports.backfillBtnTitle" title="Записать профессии, распознанные по иконкам, тем, у кого в «Участниках клана» профессии ещё нет" style="display:none;" data-i18n="reports.backfillBtn">⟳ Профессии в состав</button>
+      <!-- «Итоги для Telegram» — в шапке рядом с остальными кнопками админа -->
+      <button type="button" class="settings-btn ev-share-btn" id="evShareField" style="display:none;" data-i18n-attr="title:evShare.btnTitle" title="Готовые картинки по мероприятию: обложка, итоги и участники по пати с ДКП — скопировать и вставить в Telegram">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3L18.3 19c-.2 1-.9 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-7.9c.4-.3-.1-.5-.6-.2L6.2 12.9 1.5 11.4c-1-.3-1-1 .2-1.5L20.1 3c.8-.3 1.6.2 1.3 1.3z"/></svg>
+        <span data-i18n="evShare.btn">Итоги для Telegram</span>
+      </button>
     </div>
   </div>
 
@@ -395,13 +400,6 @@
         <div class="field" id="partyTotalsField" style="display:none;">
           <label>&nbsp;</label>
           <button type="button" class="btn" id="partyTotalsBtn" data-i18n-attr="title:reports.ptBtnTitle" title="Общий результат каждой пати за мероприятие — как в «Командном канале» игры" data-i18n="reports.ptBtn">Итоги по пати</button>
-        </div>
-        <div class="field" id="evShareField" style="display:none;">
-          <label>&nbsp;</label>
-          <button type="button" class="btn ev-share-btn" id="evShareBtn" data-i18n-attr="title:evShare.btnTitle" title="Готовые картинки по мероприятию: обложка, итоги и участники по пати с ДКП — скопировать и вставить в Telegram">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3L18.3 19c-.2 1-.9 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-7.9c.4-.3-.1-.5-.6-.2L6.2 12.9 1.5 11.4c-1-.3-1-1 .2-1.5L20.1 3c.8-.3 1.6.2 1.3 1.3z"/></svg>
-            <span data-i18n="evShare.btn">Итоги для Telegram</span>
-          </button>
         </div>
       </div>
 
@@ -2728,7 +2726,7 @@
     await evShareRender(id);
   }
   document.getElementById("evShareField").style.display = isAdmin ? "" : "none";
-  document.getElementById("evShareBtn").addEventListener("click", () => openEvShare());
+  document.getElementById("evShareField").addEventListener("click", () => openEvShare());
   document.getElementById("evShareEvent").addEventListener("change", (e) => evShareRender(e.target.value));
   document.getElementById("evSharePick").addEventListener("click", (e) => {
     const b = e.target.closest("[data-art]"); if(!b) return;
